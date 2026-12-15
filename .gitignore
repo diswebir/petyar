@@ -1,0 +1,12 @@
+# Scratch tooling used to generate planning documents (not part of the product)
+/.plan-tools/
+
+# Python
+__pycache__/
+*.pyc
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

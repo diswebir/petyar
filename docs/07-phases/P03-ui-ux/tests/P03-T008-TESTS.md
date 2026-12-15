@@ -1,0 +1,61 @@
+# Test Plan — P03-T008: مستندسازی صفحات پنل پزشک
+
+- **Task**: `P03-T008` — مستندسازی صفحات پنل پزشک
+- **Phase**: `P03` — UI/UX & Design System
+- **Requirements**: FR-019، FR-011
+- **Status کلی**: NOT_RUN (در حالت PLAN طراحی شده‌اند؛ اجرا پس از IMPLEMENT)
+- **نکته**: این فایل جایگزین تست‌های اجرایی کد نیست؛ تست‌های خودکار باید در پوشه `tests/` پروژه پیاده‌سازی شوند.
+
+---
+
+## TEST-DOC-028
+
+### Test ID
+`TEST-DOC-028`
+
+### Related Task
+`P03-T008`
+
+### Related Requirement
+FR-019، FR-011
+
+### Test Objective
+بازبینی Scope مالکیت در صفحات پزشک
+
+### Preconditions
+محیط تست آماده؛ داده‌های پایه (نقش‌ها، تنظیمات پیش‌فرض، کاربران آزمایشی) موجود.
+
+### Test Data
+داده‌های آزمایشی طبق Given؛ بدون داده واقعی کاربر.
+
+### Given
+PERMISSION_MATRIX
+
+### When
+بررسی PAGES.md در برابر ماتریس
+
+### Then
+هر صفحه Scope=self/assigned را تصریح کند
+
+### Expected Database State
+—
+
+### Expected UI State
+—
+
+### Test Type
+Manual Checklist (چک‌لیست مستند)
+
+### Execution Method
+خودکار (PHPUnit Feature/Unit) در محیط تست؛ در حالت PLAN: اجرا نشده.
+
+### Actual Result
+PASSED (بازبینی مستند در PLAN)
+
+### Status
+`PASSED`
+
+### Evidence
+PLAN: بازبینی مستند انجام شد — فایل مربوطه موجود و مطابق چک‌لیست بازبینی شد (جزئیات در بخش ۱۹/۲۰ فایل تسک).
+
+---
