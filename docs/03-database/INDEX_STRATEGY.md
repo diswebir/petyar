@@ -1,0 +1,3 @@
+# Index Strategy (hypotheses)
+
+Unique normalized login; role/permission/settings keys; customer number; pet type/breed pair. Appointments `(doctor_id,starts_at_utc,status)`, `(customer_id,starts_at_utc,status)`, `(pet_id,starts_at_utc)`, `series_id`. Schedules by doctor/weekday/effective range; exceptions by date/scope. Assignments by customer/start and doctor/end. Clinical entries by pet/time and visit/time; vaccinations by due date. Audit by time, actor/time, module/type/time and target/time. Insurance by expiry/status; backup run by status/start. Validate selectivity/query plans with realistic data; avoid needless indexes.
