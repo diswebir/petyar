@@ -21,3 +21,4 @@ class Customer extends Model
         return app(\App\Modules\Core\Services\SequenceCodeGenerator::class)->generate('CUS');
     }
 
+}
