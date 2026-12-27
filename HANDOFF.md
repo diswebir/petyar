@@ -1,98 +1,85 @@
-# Agent Handoff
+# Agent Handoff — پتیار (Petyar)
 
-**تاریخ:** `2026-12-15` (`1405/09/24`) — UTC  
-**شاخه گیت:** `arena/391ac306-petyar` | **حالت اجرایی:** `MODE = PLAN` | **نسخه:** `0.1.0-plan`
+**تاریخ:** `2026-12-27` (`1405/10/06`) · **شاخه:** `arena/68504cb1-petyar` · **نسخه:** `0.2.0-mvp` · **حالت:** `MODE = IMPLEMENT`
 
-## Last Completed Work
+## چه چیزی ساخته شد
 
-تکمیل کامل بسته مستندات برنامه‌ریزی و طراحی در حالت `MODE = PLAN` بدون تولید هیچ‌گونه کد اجرایی محصول:
-- ذخیره عین متن مرجع در `MASTER_PROMPT.md` (۳۸ بخش).
-- ایجاد فایل‌های حاکمیتی ریشه (`AGENTS.md`, `README.md`, `PROJECT_STATE.md`, `CHANGELOG.md`, `HANDOFF.md`).
-- ایجاد `docs/00-overview/` (۶ فایل)، `docs/01-requirements/` (۷ فایل شامل ماتریس ردیابی ۴۷ نیازمندی)، `docs/02-architecture/` (۷ فایل شامل ۱۲ ADR)، `docs/03-database/` (۶ فایل شامل ۴۲ جدول و ۴۵۳ ستون)، `docs/04-ui-ux/` (۷ سند پایه + ۴۱ سند ۱۸بخشی صفحه: ۲۰ ادمین، ۹ پزشک، ۸ مشتری، ۴ مشترک)، `docs/05-modules/` (۱۲ سند ماژول)، `docs/06-testing/` (۷ فایل)، `docs/07-phases/` (`ROADMAP.md`, `DEPENDENCY_MAP.md`, `MASTER_TASK_LIST.md` + ۲۱ پوشه فاز × ۱۰ سند + ۲۰۰ تسک ۲۴بخشی + ۲۰۰ فایل تست شامل ۶۰۰ تست ۱۶بخشی)، `docs/08-deployment/` (۷ فایل) و `docs/09-release/` (۴ فایل).
-- اجرای اسکریپت راستی‌آزمایی ساختاری (تأیید وجود فایل‌ها، نبود چرخه در DAG فازها و تسک‌ها، نبود عبارات جایگزین ممنوع، پوشش ۱۰۰٪ نیازمندی‌ها، وجود ۷ تست اجباری بخش ۲۳ و نبود هرگونه کد اجرایی محصول).
+MVP کامل یک سامانه مدیریت کلینیک دامپزشکی با **فریم‌ورک اختصاصی بدون وابستگی** (بدون Composer/Laravel/Node روی هاست):
 
-## Current Task
+- هسته: Autoloader (PSR-4، حساس به بزرگی/کوچکی حروف)، Env، Request/Response، Router با پارامتر و میدل‌ور، PDO wrapper با تراکنش/retry، Migrator + Schema builder، Session (دیتابیس + فایل)، Settings، Logger، Auth، Validator، View، Controller، App.
+- HTTP: ۲۲ کنترلر، میدل‌ورهای `auth`, `guest`, `role:*`, `perm:*`.
+- دامنه: مشتری/حیوان، پزشک/برنامه کاری/مرخصی، نوبت (رزرو، تعارض، چرخه وضعیت، تاریخچه)، ویزیت/پرونده، گزارش، پشتیبان، Cron.
+- UI: ۴۳ قالب PHP، RTL فارسی، تقویم شمسی، فونت Vazirmatn و آیکون‌های SVG درون‌خطی (بدون CDN).
+- نصب‌کننده وب ۴ مرحله‌ای + توکن نصب + `installed.lock`.
+- تست: هارنس اختصاصی TAP با `TestCase` (بوت App به‌ازای هر درخواست، کوکی، factories) — `41` تست.
+- انتشار: `scripts/build-cpanel-zip.sh` + `.github/workflows/{tests,release}.yml`.
 
-ندارد — بسته `MODE = PLAN` به پایان رسیده و تسک‌های `P00-T001` تا `P03-T009` (۳۲ تسک) در وضعیت `REVIEW` منتظر تأیید کارفرما هستند.
+## تصمیم‌های مهم (و دلیل)
 
-## Files Created
+1. **فریم‌ورک اختصاصی جای Laravel:** محیط ساخت PHP/Composer ندارد و الزام پروژه «بدون Composer روی هاست» است. پیاده‌سازی معادل‌های لازم (روتر، PDO، مهاجرت، View، Auth) کوچک و قابل بازبینی است.
+2. **بدون `intl`:** تبدیل شمسی/میلادی در `app/Support/Jalali.php` دستی پیاده‌سازی شده و با تست پوشش دارد.
+3. **بدون `exec`/`mysqldump`:** پشتیبان‌گیری با پیمایش جدول‌ها و تولید SQL/gzip در PHP.
+4. **Default-Deny:** دسترسی‌ها در سرور با `perm:*` و بررسی مالکیت در سرویس‌ها (نه فقط مخفی‌کردن دکمه‌ها).
+5. **تاریخ‌ها:** ذخیره ISO/UTC، نمایش و ورودی شمسی؛ ورودی هم `1405/09/24` و هم `2026-12-15` را می‌پذیرد (`parse_date_input`).
+6. **نوبت:** بازه رزرو = `start … start+duration+buffer`؛ تداخل با `pending|confirmed|in_progress`؛ وضعیت‌های نهایی تغییرناپذیرند؛ `completed` فقط با ویزیت ثبت‌شده.
 
-مجموع کل فایل‌های Markdown مستندات در مخزن: **۷۲۳ فایل** (۶ فایل ریشه + ۷۱۷ فایل در `docs/` شامل ۶۱۳ فایل در `docs/07-phases/`):
-- ریشه: `MASTER_PROMPT.md`, `AGENTS.md`, `README.md` (ویرایش‌شده), `PROJECT_STATE.md`, `CHANGELOG.md`, `HANDOFF.md`
-- `docs/00-overview/`: ۶ فایل
-- `docs/01-requirements/`: ۷ فایل
-- `docs/02-architecture/`: ۷ فایل
-- `docs/03-database/`: ۶ فایل
-- `docs/04-ui-ux/`: ۴۸ فایل (۷ پایه + ۲۰ ادمین + ۹ پزشک + ۸ مشتری + ۴ مشترک)
-- `docs/05-modules/`: ۱۲ فایل
-- `docs/06-testing/`: ۷ فایل
-- `docs/07-phases/`: ۶۱۳ فایل (`3` فایل کلان + `210` فایل مدیریتی فاز + `200` فایل تسک + `200` فایل تست)
-- `docs/08-deployment/`: ۷ فایل
-- `docs/09-release/`: ۴ فایل
+## نقشه کد
 
-*(هیچ پوشه `app/`, `config/`, `database/`, `public/`, `resources/`, `routes/`, `storage/`, `tests/` یا `dist/` ایجاد نشده است.)*
+| مسیر | نقش |
+|---|---|
+| `public/index.php` | Front Controller (هسته را در `../petyar_core` هم پیدا می‌کند) |
+| `bootstrap/app.php` | ثابت‌ها، Autoloader (`App\`→`app/`, `Database\`→`database/`)، Env، ساخت App |
+| `app/Core/App.php` | کانتینر، مسیرها، handle درخواست، رندر خطا، سرویس‌ها |
+| `app/Core/Router.php` | ثبت/تطبیق مسیرها + اجرای میدل‌ور |
+| `routes/web.php` | کل جدول مسیرها (عمومی، نصب، پنل‌ها، API کوچک) |
+| `app/Http/Controllers/` | کنترلرها (Admin/Doctor/Customer/Installer/API) |
+| `app/Services/` | منطق دامنه (Booking, Medical, Pet, Customer, Doctor, Dashboard, Report, Backup, Cron, Activity) |
+| `resources/views/` | قالب‌ها؛ هر View باید در خط اول `page_title('…')` را صدا بزند |
+| `database/migrations/` | ۳ مهاجرت (auth/core، customers/pets، scheduling/medical) |
+| `tests/` | هارنس تست + `Unit/` و `Feature/` |
+| `cron/daily.php` | ورودی Cron (بدون وب) |
+| `bin/console` | CLI: `cron:run`, `backup:create`, `demo:seed`, `version` |
 
-## Files Modified
+## اجرای تست
 
-- `README.md` (جایگزینی فایل اولیه ۹ بایتی `# petyar` با مستندات کامل معرفی پروژه).
-- هیچ فایل کد محصولی ایجاد یا تغییر داده نشده است.
+```bash
+php tests/run.php                        # PHP بومی
+php tests/run.php --filter=BookingTest    # فیلتر
+```
 
-## Database Changes
+در محیط بدون PHP بومی (همین سندباکس) از PHP-WASM استفاده شده است:
 
-هیچ Migration یا دیتابیسی ایجاد/اجرا نشده است (`MODE = PLAN`). طراحی کامل ۴۲ جدول در `docs/03-database/` مستند شده است.
+```bash
+# یک‌بار: npm i --prefix /tmp/wp @php-wasm/node
+node /tmp/wp/seq.cjs ""        # خروجی TAP؛ کد خروج = تعداد خطا
+```
 
-## Tests Written
+نکات محیط WASM:
+- `$argv` تعریف نمی‌شود؛ از `$_SERVER['argv']` استفاده کنید.
+- خروجی `php.run()` ممکن است در `bytes` باشد؛ `text` همیشه موجود نیست.
+- خطای `ErrnoError` یعنی PHP از لایه فایل‌سیستم WASM خطا گرفته؛ معمولاً علت، حذف فایل SQLite قبل از بستن اتصال است.
+- `tests/Support/TestCase::tearDown()` ابتدا `App::forgetInstance()` را صدا می‌زند تا اتصال PDO آزاد شود.
 
-- **۶۰۰ تست‌کیس طراحی‌شده (Markdown)** با قالب ۱۶بخشی بخش ۲۲ `MASTER_PROMPT.md` در `docs/07-phases/PXX-.../tests/PXX-TXXX-TESTS.md` (شامل تمام ۷ تست اجباری بخش ۲۳).
-- **۰ تست اجرایی کد** (PHPUnit/Pest/Playwright) — در `MODE = IMPLEMENT` نوشته می‌شوند.
+## باگ‌های مهمی که در مسیر پیدا و رفع شد
 
-## Tests Executed
+- **تراکنش SQLite در `Database`:** `BEGIN IMMEDIATE` با `exec` اجرا می‌شد و `PDO::inTransaction()` آن را نمی‌دید، بنابراین `commit()`/`rollback()` بی‌اثر بودند (قفل و فایل journal باقی می‌ماند). اکنون وضعیت تراکنش در `Database::$transactionActive` نگهداری می‌شود.
+- **`Controller::validate()`:** قبلاً `password_confirmation` را از دست می‌داد؛ اکنون از `post + query` می‌خواند.
+- **`Request::create()`:** کوئری‌استرینگ موجود در مسیر را نادیده می‌گرفت؛ اکنون `parse_str` می‌کند (مهم برای فیلترها و خروجی گزارش).
 
-- **۰ تست از ۶۰۰ تست طراحی‌شده اجرا شده است** (همگی `NOT_RUN`).
-- فقط اسکریپت راستی‌آزمایی ساختاری مستندات (`/tmp/petyar_plan/verify_all.py`) برای بررسی یکپارچگی فایل‌های Markdown اجرا شد (خارج از مخزن و جایگزین تست محصول نیست).
+## کارهای بعدی پیشنهادی (به ترتیب)
 
-## Test Results
+1. نصب واقعی روی یک هاست cPanel و ثبت شواهد در `docs/09-release/FINAL_QA_REPORT.md`.
+2. تست هم‌زمانی رزرو روی MySQL واقعی (دو تراکنش هم‌زمان).
+3. بازیابی پشتیبان از داخل پنل + رمزنگاری فایل پشتیبان.
+4. اعلان‌ها (SMS/تلگرام) با صف سبک Cron.
+5. نوبت‌های تکرارشونده (مهاجرت + سرویس + UI).
+6. PDF/XLSX و آپلود مدارک.
+7. به‌روزرسانی/کوتاه‌کردن مستندات فازهای قدیمی `docs/07-phases/` که هنوز `PLAN` هستند.
 
-- `Passed: 0` | `Failed: 0` | `Not Run: 600` | `Blocked: 0`
-- راستی‌آزمایی ساختاری مستندات: نتیجه در گزارش نهایی `MODE = PLAN` و لاگ نشست ثبت شده است.
+## قواعدی که نباید نقض شوند
 
-## Unresolved Issues
-
-- ۱۳ سؤال بحرانی باز (`OQ-C01..C13`) و ۸ سؤال غیربحرانی (`OQ-N01..N08`) در `docs/00-overview/OPEN_QUESTIONS.md`.
-- نبود ابزارهای `php`، `composer`، `mysql` و `sqlite3` در Sandbox فعلی (`OQ-C13`, `RSK-001`).
-
-## Important Decisions
-
-تمام ۱۲ تصمیم معماری (`ADR-001` تا `ADR-012`) در وضعیت `PROPOSED` هستند و در `docs/02-architecture/ARCHITECTURE_DECISIONS.md` مستند شده‌اند (به‌ویژه: Modular Monolith، Laravel 12 + PHP 8.2+، MySQL/MariaDB InnoDB، استقرار دوپوشه‌ای بدون `symlink()`، `doctor_booking_locks`، بکاپ Pure-PHP PDO، رمزنگاری `AES-256-GCM` و `mPDF` با لایسنس GPL-2.0).
-
-## Remaining Work
-
-- تأیید کارفرما برای خروج از `MODE = PLAN` و بستن رسمی `P00`–`P03` (۳۲ تسک).
-- پیاده‌سازی و تست کامل فازهای `P04` تا `P20` (۱۶۸ تسک اتمیک، ۵۰۴ تست اجرایی + ۹۶ چک‌لیست `P00`–`P03`).
-- تولید و تست واقعی بسته `dist/Veterinary-Management-v1.0.0-cPanel.zip`.
-
-## Next Exact Action
-
-1. منتظر دریافت پاسخ صریح کارفرما بمان (تأیید `MODE = IMPLEMENT` + پاسخ به `OQ-C01..C13`).
-2. اگر کارفرما پاسخ‌ها را تغییر داد، ابتدا `ASSUMPTIONS.md`، `OPEN_QUESTIONS.md` و اسناد متأثر را به‌روزرسانی کن.
-3. پس از تأیید، وضعیت `P00`–`P03` را (در صورت تأیید کارفرما) از `REVIEW` به `COMPLETED` منتقل کن و `PROJECT_STATE.md` را به `MODE = IMPLEMENT` و `P04-T001` تغییر بده.
-4. پیش از اجرای `P04-T001`، وجود `php -v` (≥ 8.2)، `composer -V` و MySQL/MariaDB InnoDB را بررسی کن؛ اگر هنوز نصب نبودند، تسک را `BLOCKED` اعلام و گزارش کن.
-
-## Required Files to Read
-
-1. `MASTER_PROMPT.md`
-2. `AGENTS.md`
-3. `PROJECT_STATE.md`
-4. `HANDOFF.md`
-5. `CHANGELOG.md`
-6. `docs/00-overview/OPEN_QUESTIONS.md`
-7. `docs/07-phases/ROADMAP.md`
-8. `docs/01-requirements/REQUIREMENTS_TRACEABILITY.md`
-
-## Warnings and Limitations
-
-- **مطلقاً بدون تأیید صریح کارفرما کد اجرایی تولید نکن.**
-- **اسکریپت‌های کمکی داخل `/tmp/petyar_plan/`** بیرون از مخزن هستند و ممکن است در نشست‌های بعدی حذف شوند؛ منبع حقیقت فقط فایل‌های Markdown داخل `/home/user/petyar/` هستند.
-- **هرگز سازگاری cPanel واقعی را بدون تست روی یک هاست واقعی cPanel با وضعیت `VERIFIED` ثبت نکن** (`SIMULATED_ONLY` یا `NOT_VERIFIED`).
-- **تست‌های هم‌زمانی (`TEST-BOOKING-001` و سقف `unvisited`) باید روی MySQL/MariaDB InnoDB واقعی اجرا شوند** (نه SQLite).
-- همیشه فقط روی شاخه `arena/391ac306-petyar` کار کن.
+- همه فایل‌های حساس و هسته بیرون از `public_html/`.
+- هیچ CDN؛ فونت/CSS/JS همه Self-Hosted.
+- هیچ `exec`/`shell_exec`/`mysqldump`/Worker دائمی/Redis.
+- UI فارسی RTL؛ شناسه‌های کد انگلیسی.
+- وضعیت‌ها صادقانه: تا تست واقعی، `NOT_VERIFIED` بنویسید.

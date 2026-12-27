@@ -1,0 +1,81 @@
+#!/usr/bin/env php
+<?php
+
+declare(strict_types=1);
+
+/**
+ * Petyar console entry point (CLI only).
+ *
+ * Usage (cPanel Cron Jobs, or SSH when the host allows it):
+ *   php /home/USER/petyar_core/bin/console cron:run
+ *   php /home/USER/petyar_core/bin/console backup:create
+ *   php /home/USER/petyar_core/bin/console demo:seed
+ *   php /home/USER/petyar_core/bin/console version
+ */
+
+if (PHP_SAPI !== 'cli') {
+    http_response_code(403);
+    exit("This script can only be executed from the command line.\n");
+}
+
+/** @var \App\Core\App $app */
+$app = require dirname(__DIR__) . '/bootstrap/app.php';
+
+$argv = $_SERVER['argv'] ?? [];
+$command = (string) ($argv[1] ?? 'help');
+
+$out = static function (string $line): void {
+    fwrite(STDOUT, $line . PHP_EOL);
+};
+
+$fail = static function (string $message): int {
+    fwrite(STDERR, $message . PHP_EOL);
+
+    return 1;
+};
+
+try {
+    switch ($command) {
+        case 'cron:run':
+            $result = (new \App\Services\CronService($app))->run();
+            $out(sprintf(
+                'cron:run completed — expired=%d, no_show=%d, backup=%s, pruned=%d, sessions=%d',
+                $result['expired'],
+                $result['no_show'],
+                ($result['backup'] ?? '') !== '' ? (string) $result['backup'] : 'skipped',
+                $result['pruned'],
+                $result['sessions']
+            ));
+            exit(0);
+
+        case 'backup:create':
+            $record = (new \App\Services\BackupService($app))->create('manual');
+            $out('backup created: ' . (string) ($record['filename'] ?? 'unknown'));
+            exit(0);
+
+        case 'demo:seed':
+            if (!$app->installed()) {
+                exit($fail('Install the application (web installer) before seeding demo data.'));
+            }
+            \Database\Seeders\DemoSeeder::run($app->db());
+            $out('demo data seeded: 2 doctors, 3 customers, 4 pets, 4 appointments, 2 visits.');
+            exit(0);
+
+        case 'version':
+            $out('Petyar ' . $app->version());
+            exit(0);
+
+        case 'help':
+        default:
+            $out('Petyar console');
+            $out('');
+            $out('Available commands:');
+            $out('  cron:run        Expire pending appointments, close missed ones, backup, prune');
+            $out('  backup:create   Create a manual database backup');
+            $out('  demo:seed       Insert demo data (development/staging only)');
+            $out('  version         Print the application version');
+            exit($command === 'help' ? 0 : 1);
+    }
+} catch (Throwable $e) {
+    exit($fail('Error: ' . $e->getMessage()));
+}

@@ -1,0 +1,28 @@
+# Environment & secrets
+.env
+.env.*
+!.env.example
+storage/app/installed.lock
+storage/app/install.token
+storage/app/sessions/*
+!storage/app/sessions/.gitkeep
+storage/logs/*.log
+storage/cache/*
+storage/backups/*
+!storage/backups/.gitkeep
+!storage/logs/.gitkeep
+!storage/cache/.gitkeep
+!storage/app/.gitkeep
+
+# Dependencies (project is intentionally dependency-free)
+vendor/
+node_modules/
+
+# Build output
+dist/
+artifacts/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+*.swp

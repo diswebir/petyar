@@ -1,0 +1,98 @@
+name: release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version to package (without the leading v), e.g. 1.0.0'
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  package:
+    name: Build cPanel package
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: pdo_mysql, pdo_sqlite, mbstring, gd, zip, openssl
+          coverage: none
+          tools: none
+
+      - name: Resolve version
+        id: version
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            VERSION="${{ inputs.version }}"
+          else
+            VERSION="${GITHUB_REF_NAME#v}"
+          fi
+          echo "value=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "Packaging version $VERSION"
+
+      - name: Check VERSION file
+        run: |
+          FILE_VERSION="$(tr -d '[:space:]' < VERSION)"
+          echo "VERSION file: $FILE_VERSION"
+          echo "Release version: ${{ steps.version.outputs.value }}"
+          if [ "$FILE_VERSION" != "${{ steps.version.outputs.value }}" ]; then
+            echo "::warning::VERSION ($FILE_VERSION) does not match the release version (${{ steps.version.outputs.value }})."
+          fi
+
+      - name: Run test suite
+        run: php tests/run.php
+
+      - name: Build ZIP
+        run: |
+          bash scripts/build-cpanel-zip.sh "${{ steps.version.outputs.value }}"
+          ls -l dist
+
+      - name: Verify package contents
+        run: |
+          ZIP="dist/Veterinary-Management-v${{ steps.version.outputs.value }}-cPanel.zip"
+          test -f "$ZIP" || { echo "ZIP missing"; exit 1; }
+          LISTING="$(unzip -l "$ZIP")"
+          echo "$LISTING" | grep -q "petyar_core/bootstrap/app.php" || { echo "core missing"; exit 1; }
+          echo "$LISTING" | grep -q "public_html_files/index.php" || { echo "front controller missing"; exit 1; }
+          echo "$LISTING" | grep -q "public_html_files/assets/fonts/Vazirmatn-Regular.woff2" || { echo "self-hosted font missing"; exit 1; }
+          if echo "$LISTING" | grep -Eq "(^|/)(tests|docs|\.git|node_modules)/"; then
+            echo "forbidden path inside package"; exit 1
+          fi
+          echo "Package looks good."
+
+      - name: Publish GitHub Release
+        if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          ZIP="dist/Veterinary-Management-v${{ steps.version.outputs.value }}-cPanel.zip"
+          SHA="$ZIP.sha256"
+          PRERELEASE=""
+          case "${{ steps.version.outputs.value }}" in
+            *-*) PRERELEASE="--prerelease" ;;
+          esac
+          gh release create "$GITHUB_REF_NAME" "$ZIP" "$SHA" \
+            --title "Petyar $GITHUB_REF_NAME" \
+            --generate-notes \
+            $PRERELEASE
+
+      - name: Upload artifact (manual runs)
+        if: github.event_name == 'workflow_dispatch'
+        uses: actions/upload-artifact@v4
+        with:
+          name: cpanel-package-${{ steps.version.outputs.value }}
+          path: dist/*
+          if-no-files-found: error
