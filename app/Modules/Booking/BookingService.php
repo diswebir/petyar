@@ -72,7 +72,7 @@ final class BookingService
      * Available slots for a doctor on a Gregorian date (Y-m-d).
      * @return list<array{start:string,end:string,blocked_until:string}>
      */
-    public function availability(int $doctorId, string $date, int $duration, int $buffer, int $minNoticeMinutes = 0, ?int $nowTs = null): array
+    public function availability(int $doctorId, string $date, int $duration, int $buffer, int $minNoticeMinutes = 0, ?int $nowTs = null, ?int $excludeAppointmentId = null): array
     {
         $nowTs ??= time();
         if ($date < date('Y-m-d', $nowTs)) {
@@ -88,12 +88,17 @@ final class BookingService
             return [];
         }
         // Existing blockers
-        $stmt = $this->pdo->prepare(
-            "SELECT start_time, blocked_until FROM appointments
+        $blockerSql = "SELECT start_time, blocked_until FROM appointments
              WHERE doctor_id = ? AND appointment_date = ? AND is_reminder_only = 0
-               AND status IN ('pending','confirmed','in_progress')"
-        );
-        $stmt->execute([$doctorId, $date]);
+               AND status IN ('pending','confirmed','in_progress')";
+        $blockerParams = [$doctorId, $date];
+        if ($excludeAppointmentId !== null) {
+            // Reschedule: the appointment being moved must not block itself.
+            $blockerSql .= ' AND id <> ?';
+            $blockerParams[] = $excludeAppointmentId;
+        }
+        $stmt = $this->pdo->prepare($blockerSql);
+        $stmt->execute($blockerParams);
         $blockers = [];
         foreach ($stmt->fetchAll() as $r) {
             $blockers[] = [time_to_minutes((string)$r['start_time']), time_to_minutes((string)$r['blocked_until'])];
@@ -176,15 +181,17 @@ final class BookingService
         );
         $stmt->execute([$doctorId, $date, $date]);
         foreach ($stmt->fetchAll() as $leave) {
-            if ($leave['exception_type'] === 'full_day_leave') {
-                return [];
-            }
-            if ($leave['exception_type'] === 'custom_shift' && $leave['start_time'] !== null) {
+            // UI forms send leave/day_off/special_hours; service names are full_day_leave/custom_shift/partial_leave. Support both.
+            $leaveType = (string)$leave['exception_type'];
+            $hasTimes = $leave['start_time'] !== null && $leave['end_time'] !== null;
+            if (in_array($leaveType, ['special_hours', 'custom_shift'], true) && $hasTimes) {
                 $doctor = [[time_to_minutes((string)$leave['start_time']), time_to_minutes((string)$leave['end_time'])]];
                 $breaks = [];
-            } elseif ($leave['exception_type'] === 'partial_leave' && $leave['start_time'] !== null && $leave['end_time'] !== null) {
+            } elseif ($hasTimes && in_array($leaveType, ['partial_leave', 'leave'], true)) {
                 $doctor = self::subtract($doctor, time_to_minutes((string)$leave['start_time']), time_to_minutes((string)$leave['end_time']));
                 $clinic = self::subtract($clinic, time_to_minutes((string)$leave['start_time']), time_to_minutes((string)$leave['end_time']));
+            } elseif (in_array($leaveType, ['full_day_leave', 'leave', 'day_off'], true)) {
+                return [];
             }
         }
         foreach ($breaks as [$bs, $be]) {
@@ -358,6 +365,108 @@ final class BookingService
             $stmt->fetch();
         }
         // SQLite: BEGIN IMMEDIATE already holds the write lock.
+    }
+
+    /**
+     * Admin-only reschedule (P11-T010): moves a pending/confirmed appointment to a
+     * new date/time in one transaction, locking BOTH days in sorted order
+     * (anti-deadlock). The appointment itself is excluded from blocker checks.
+     * On any failure the transaction rolls back and the original slot is untouched.
+     * Customer limits are not re-asserted: a move creates no new booking.
+     */
+    public function reschedule(int $appointmentId, string $newDate, string $newStartTime, int $actorId, string $actorRole, array $opts = []): array
+    {
+        if ($actorRole !== 'admin') {
+            throw new RuntimeException('تغییر زمان نوبت فقط توسط مدیر انجام می‌شود.');
+        }
+        $newStartTime = $this->normalizeTime($newStartTime);
+        if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $newDate) !== 1) {
+            throw new RuntimeException('تاریخ جدید معتبر نیست.');
+        }
+        $current = $this->getAppointment($appointmentId);
+        if ($current === null) {
+            throw new RuntimeException('نوبت یافت نشد.');
+        }
+        $status = (string)$current['status'];
+        if (!in_array($status, ['pending', 'confirmed'], true)) {
+            throw new RuntimeException('فقط نوبت‌های در انتظار تأیید یا تأییدشده قابل تغییر زمان هستند.');
+        }
+        $oldDate = (string)$current['appointment_date'];
+        if ($newDate === $oldDate && time_to_minutes($newStartTime) === time_to_minutes((string)$current['start_time'])) {
+            throw new RuntimeException('زمان جدید با زمان فعلی نوبت یکسان است.');
+        }
+        $doctorId = (int)$current['doctor_id'];
+        $duration = max(1, (int)$current['duration_minutes']);
+        $buffer = max(0, (int)$current['buffer_minutes']);
+        $reminderOnly = (int)$current['is_reminder_only'] === 1;
+        $minNotice = (int)($opts['min_notice_minutes'] ?? $this->settings->int('booking.min_notice_minutes', 60));
+        $newEnd = minutes_to_time(time_to_minutes($newStartTime) + $duration);
+        $newBlocked = minutes_to_time(time_to_minutes($newStartTime) + $duration + $buffer);
+        $expiresAt = null;
+        if ($status === 'pending') {
+            $startTs = strtotime($newDate . ' ' . $newStartTime);
+            if ($startTs !== false) {
+                $byHours = time() + $this->settings->int('booking.pending_expiry_hours', 24) * 3600;
+                $byStart = $startTs - 2 * 3600;
+                $expiresAt = date('Y-m-d H:i:s', min($byHours, $byStart));
+            }
+        }
+        $now = date('Y-m-d H:i:s');
+        Database::beginImmediate($this->pdo);
+        try {
+            $days = array_values(array_unique([$oldDate, $newDate]));
+            sort($days, SORT_STRING);
+            foreach ($days as $day) {
+                $this->lockDoctorDay($doctorId, $day);
+            }
+            $this->expirePending($doctorId, $oldDate);
+            $this->expirePending($doctorId, $newDate);
+            $check = $this->pdo->prepare('SELECT status FROM appointments WHERE id = ?');
+            $check->execute([$appointmentId]);
+            if ((string)$check->fetchColumn() !== $status) {
+                throw new RuntimeException('وضعیت نوبت در همین لحظه تغییر کرده است؛ صفحه را تازه‌سازی کنید.');
+            }
+            if (!$reminderOnly) {
+                $slots = $this->availability($doctorId, $newDate, $duration, $buffer, $minNotice, null, $appointmentId);
+                $free = false;
+                foreach ($slots as $slot) {
+                    if (time_to_minutes((string)$slot['start']) === time_to_minutes($newStartTime)) {
+                        $free = true;
+                        break;
+                    }
+                }
+                if (!$free) {
+                    throw new RuntimeException('این زمان آزاد نیست؛ ممکن است پر شده باشد یا خارج از ساعات کاری باشد. زمان دیگری انتخاب کنید.');
+                }
+            }
+            $upd = $this->pdo->prepare(
+                'UPDATE appointments SET appointment_date = ?, start_time = ?, end_time = ?, blocked_until = ?, expires_at = ?, updated_at = ?
+                 WHERE id = ? AND status = ?'
+            );
+            $upd->execute([$newDate, $newStartTime, $newEnd, $newBlocked, $expiresAt, $now, $appointmentId, $status]);
+            if ($upd->rowCount() === 0) {
+                throw new RuntimeException('وضعیت نوبت در همین لحظه تغییر کرده است؛ صفحه را تازه‌سازی کنید.');
+            }
+            $reason = 'تغییر زمان نوبت از ' . jalali($oldDate, 'Y/m/d') . ' ساعت ' . fa_digits(substr((string)$current['start_time'], 0, 5))
+                . ' به ' . jalali($newDate, 'Y/m/d') . ' ساعت ' . fa_digits(substr($newStartTime, 0, 5));
+            $this->insertHistory($appointmentId, $status, $status, $actorId, $actorRole, $reason);
+            Database::commit($this->pdo);
+        } catch (\Throwable $e) {
+            Database::rollBack($this->pdo);
+            throw $e;
+        }
+
+        $row = $this->getAppointment($appointmentId);
+        if ($row !== null) {
+            $notifier = new NotificationService($this->pdo);
+            $apptFa = jalali($newDate, 'Y/m/d') . ' ساعت ' . fa_digits(substr($newStartTime, 0, 5));
+            $notifier->notifyCustomer((int)$row['customer_id'], 'appointment.rescheduled', 'تغییر زمان نوبت',
+                'زمان نوبت شما به ' . $apptFa . ' تغییر کرد.', '/customer/appointments/' . $appointmentId, 'info');
+            $notifier->notifyDoctor($doctorId, 'appointment.rescheduled', 'تغییر زمان نوبت',
+                'نوبت ' . $row['appointment_code'] . ' به ' . $apptFa . ' منتقل شد.', '/doctor/appointments/' . $appointmentId, 'info');
+            $this->logger?->log('booking', 'booking', 'appointment.rescheduled', 'تغییر زمان نوبت ' . $row['appointment_code'], 'success', 'info', [], 'appointment', $appointmentId);
+        }
+        return $row ?? [];
     }
 
     private function assertBookingLimits(int $customerId, string $date): void

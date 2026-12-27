@@ -153,6 +153,28 @@ final class BookingController extends Controller
     }
 
     // ---------- Doctor ----------
+    /** Admin-only reschedule (P11-T010). Customers/doctors cannot use this endpoint. */
+    public function adminReschedule(array $params): Response
+    {
+        if (!$this->ctx->auth->hasRole('admin')) {
+            return $this->abort(403, 'تغییر زمان نوبت فقط توسط مدیر انجام می‌شود.');
+        }
+        $id = (int)$params['id'];
+        $date = $this->jalaliDateInput('appointment_date');
+        $time = $this->nullableStr('start_time');
+        if ($date === null || $time === null || $time === '') {
+            return $this->backWithError('تاریخ و ساعت جدید را انتخاب کنید.', '/admin/appointments/' . $id);
+        }
+        try {
+            $this->service()->reschedule($id, $date, (string)$time, (int)$this->ctx->auth->id(), 'admin', [
+                'min_notice_minutes' => $this->minNoticeForStaff(),
+            ]);
+        } catch (\Throwable $e) {
+            return $this->backWithError($e->getMessage(), '/admin/appointments/' . $id);
+        }
+        return $this->withSuccess($this->redirect('/admin/appointments/' . $id), 'زمان نوبت تغییر کرد.');
+    }
+
     public function doctorIndex(array $params): Response
     {
         [$page, $perPage, $offset] = $this->pagination();

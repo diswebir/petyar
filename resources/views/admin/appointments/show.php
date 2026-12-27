@@ -55,6 +55,23 @@ $status = (string)$a['status'];
       <form method="post" action="<?= $base ?>/<?= (int)$a['id'] ?>/no-show" data-confirm="عدم حضور مشتری ثبت شود؟"><input type="hidden" name="_token" value="<?= e($csrfToken ?? '') ?>"><button class="btn btn-secondary" type="submit">ثبت عدم حضور</button></form>
     <?php endif; ?>
   </div>
+  <?php if ($isAdmin && in_array($status, ['pending', 'confirmed'], true) && $can('appointments.edit')): ?>
+  <h3 class="section-title" style="margin-top:1.25rem">تغییر زمان نوبت (مدیر)</h3>
+  <form method="post" action="/admin/appointments/<?= (int)$a['id'] ?>/reschedule" data-slots-form data-confirm="زمان نوبت تغییر کند؟">
+    <input type="hidden" name="_token" value="<?= e($csrfToken ?? '') ?>">
+    <input type="hidden" name="doctor_id" value="<?= (int)$a['doctor_id'] ?>">
+    <input type="hidden" name="visit_type_id" value="<?= (int)$a['visit_type_id'] ?>">
+    <div class="form-grid">
+      <?= jalali_picker('appointment_date', null, 'تاریخ جدید *', true) ?>
+    </div>
+    <div style="margin-top:.75rem">
+      <strong>ساعت جدید *</strong>
+      <div id="slotsBox" class="slots-box"><div class="slots-empty">پس از انتخاب تاریخ، زمان‌های آزاد بارگذاری می‌شوند.</div></div>
+    </div>
+    <div class="actions" style="margin-top:.75rem"><button class="btn btn-secondary" type="submit">تغییر زمان نوبت</button></div>
+    <p class="hint">انتقال به اسلات پر ممکن نیست و نوبت قبلی دست‌نخورده می‌ماند؛ تغییر زمان در تاریخچه و اعلان‌ها ثبت می‌شود.</p>
+  </form>
+  <?php endif; ?>
   <p class="hint">عملیات حذف فیزیکی نوبت وجود ندارد؛ وضعیت از مسیر قانونی گردش‌کار تغییر می‌کند و در تاریخچه ثبت می‌شود.</p>
 </div>
 <?php else: ?>

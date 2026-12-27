@@ -88,6 +88,7 @@ return [
     ['GET', '/admin/appointments/create', 'Booking\BookingController@adminCreate', $perm('appointments.create')],
     ['POST', '/admin/appointments', 'Booking\BookingController@adminStore', $perm('appointments.create')],
     ['GET', '/admin/appointments/{id}', 'Booking\BookingController@adminShow', $perm('appointments.view')],
+    ['POST', '/admin/appointments/{id}/reschedule', 'Booking\BookingController@adminReschedule', $perm('appointments.edit')],
     ['POST', '/admin/appointments/{id}/confirm', 'Booking\BookingController@confirm', $perm('appointments.approve')],
     ['POST', '/admin/appointments/{id}/reject', 'Booking\BookingController@reject', $perm('appointments.approve')],
     ['POST', '/admin/appointments/{id}/cancel', 'Booking\BookingController@cancel', $perm('appointments.cancel')],
