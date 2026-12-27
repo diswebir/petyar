@@ -1,7 +1,20 @@
 # Agent Handoff
 
-**تاریخ:** `2026-12-15` (`1405/09/24`) — UTC  
-**شاخه گیت:** `arena/391ac306-petyar` | **حالت اجرایی:** `MODE = PLAN` | **نسخه:** `0.1.0-plan`
+**تاریخ:** `2026-12-27` — UTC  
+**شاخه گیت:** `arena/692e7dbf-petyar` | **حالت اجرایی:** `MODE = IMPLEMENT` (MVP) | **نسخه:** `0.1.0`
+
+## آخرین کار انجام‌شده (2026-12-27) — ساخت MVP
+
+به دستور کارفرما از `MODE = PLAN` خارج و برش عمودی MVP کامل ساخته شد (جزئیات در `PROJECT_STATE.md` بخش «به‌روزرسانی اجرایی MVP» و `CHANGELOG.md` نسخه `[0.1.0]`):
+
+- کد محصول در `app/` (Core + Modules)، `routes/`، `resources/views/` (۴۹ قالب)، `public/` (index.php، assets، فونت Vazirmatn، branding)، `database/schema.{mysql,sqlite}.sql`، `scripts/{lint.php,cron.php,build-cpanel-zip.sh}` و `tests/run.php`.
+- نصب‌کننده ۸ مرحله‌ای، RBAC پیش‌فرض-بسته با ۸۳ مجوز، رزرو ضد تداخل، پرونده پزشکی، بکاپ رمزنگاری‌شده و Cron بکاپ/انقضا/پاک‌سازی لاگ آماده‌اند.
+- تست سرتاسری `tests/run.php`: نصب ← ساخت پزشک/مشتری/حیوان ← شیفت ← رزرو ← تأیید/شروع/تکمیل ویزیت ← مشاهده مشتری؛ خروجی sandbox: **۵۹ passed, 0 failed** (PHP 8.3 via php-wasm؛ روی CI با PHP بومی تکرار می‌شود).
+- انتشار خودکار: تگ `v*` → `.github/workflows/release.yml` → اجرای lint+تست → ساخت `dist/Veterinary-Management-v{VERSION}-cPanel.zip` → پیوست به GitHub Release. روی هاست cPanel فقط آپلود ZIP و نصب از File Manager لازم است (راهنما داخل ZIP: `README-INSTALL.txt`).
+
+**وضعیت گیت:** روی شاخه `arena/692e7dbf-petyar` کامیت شده است. برای انتشار: `git tag v0.1.0 && git push origin v0.1.0`.
+
+**کارهای بعدی پیشنهادی:** بازبینی و ثبت رسمی تغییر پشته (ADR)، سؤالات باز `OQ-C01..C13`، تست هم‌زمانی واقعی رزرو، بازیابی بکاپ و ارسال پیام‌رسان‌ها در فازهای بعدی، و تبدیل تدریجی تست‌های طراحی‌شده ۶۰۰تایی به تست اجرایی.
 
 ## Last Completed Work
 

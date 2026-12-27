@@ -1,0 +1,18 @@
+# Petyar - generated / local files
+.env
+!.env.example
+dist/
+storage/app/backups/*
+!storage/app/backups/.gitkeep
+storage/app/private/*
+!storage/app/private/.gitkeep
+storage/app/installer/
+storage/app/install.token
+storage/app/installed.lock
+storage/app/database.sqlite
+storage/logs/*.log
+storage/framework/views/*.php
+tmp-wasm/
+node_modules/
+*.log
+.DS_Store

@@ -1,0 +1,3 @@
+# Deny direct web access to the repository/core directory if it is ever placed under the web root.
+# Production cPanel layout keeps petyar_core OUTSIDE public_html; this is a safety net only.
+Require all denied
