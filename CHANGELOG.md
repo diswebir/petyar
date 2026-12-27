@@ -15,7 +15,7 @@
 - نصب‌کننده تحت وب مستقل cPanel (`public/install.php`): بررسی محیط، اتصال و نصب دیتابیس از `database/schema.sql`، ساخت حساب مدیر، تنظیمات کلینیک، نوشتن `.env` و `installed.lock` و خودحذفی.
 - اسکریپت ساخت بسته انتشار دوپوشه‌ای (`scripts/build-cpanel-zip.php`): خروجی `dist/Veterinary-Management-v<version>-cPanel.zip` شامل `petyar_core/` + `public_html/` + `INSTALL.txt` + چک‌سام SHA256، بدون `.env`/`docs`/`tests`.
 - گردش‌کارهای GitHub Actions: ‏`ci.yml` (تست SQLite، کامپایل Blade، تست اسکیما روی MySQL 8 واقعی، Smoke-Test ساخت ZIP) و ‏`release-cpanel.yml` (روی تگ `v*.*.*` یا دستی: ساخت ZIP و انتشار خودکار در GitHub Release).
-- تست‌های اجرایی PHPUnit (واحد Jalali/Fa و Feature برای ورود/RBAC/دسترسی، رزرو ضدتداخل و پرونده پزشکی) — نتیجه اجرا در CI گیت‌هاب ثبت می‌شود.
+- تست‌های اجرایی PHPUnit (واحد Jalali/Fa و Feature برای ورود/RBAC/دسترسی، رزرو ضدتداخل و پرونده پزشکی) — اجرای CI روی GitHub Actions ‏(Run ‏`52139544118`): هر ۱۴ تست PASSED، اسکیمای MySQL 8 و ساخت بسته ZIP سبز.
 
 ### محدودیت‌های شناخته‌شده MVP
 - گزارش‌گیری/خروجی، بکاپ خودکار و پیام‌رسان‌ها، شیفت‌ها، تقویم ماهانه کامل، آپلود مدارک/بیمه و اعلان‌ها در این نسخه نیستند (نقشه راه `docs/`).

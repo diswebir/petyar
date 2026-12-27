@@ -37,7 +37,7 @@
 ## Tests
 
 - **نوشته‌شده:** ۱۴ متد تست (۳ واحد Jalali/Fa + ۱۱ Feature) با ده‌ها Assertion؛ تست اسکیمای MySQL در CI با `scripts/verify-cpanel-schema.php`.
-- **اجرا:** محیط محلی PHP ندارد؛ اجرا روی GitHub Actions (`ci.yml`) است و نتیجه در تب Actions همین شاخه/PR قابل مشاهده است. تا مشاهده لاگ سبز CI، هیچ تستی `PASSED` قطعی اعلام نشود.
+- **اجرا (شاهد واقعی):** محیط محلی PHP ندارد؛ اجرا روی GitHub Actions انجام شد — ‏Run ‏`52139544118` در PR ‏#5: هر ۱۴ تست PHPUnit ‏`PASSED` (۶۴+ Assertion)، ‏`schema-mysql` روی MySQL 8 ‏`PASSED`، ساخت و بررسی محتویات ZIP بسته cPanel ‏`PASSED`. (خروجی تست در کامنت PR به‌صورت خودکار منتشر می‌شود تا نقص لاگ Actions مانع دیباگ نشود.)
 
 ## Remaining Work
 

@@ -80,6 +80,8 @@
 
 ## MVP Implementation Status (2026-12-27)
 
+- **شاهد CI:** GitHub Actions Run ‏`52139544118` ‏(PR ‏#5) — ‏Jobهای ‏PHP tests (SQLite) ‏`PASSED` ‏(۱۴ تست)، ‏cPanel schema.sql on MySQL 8 ‏`PASSED`، ‏Build cPanel package ‏`PASSED`.
+
 کد اجرایی MVP در مخزن ایجاد شده است (Laravel 12، ۲۱ جدول در `database/schema.sql`، سه پنل، رزرو ضدتداخل، پرونده پزشکی Append-Only، نصب‌کننده cPanel و Workflow انتشار Release). شمارنده‌های ۲۰۰ تسک برنامه (`P00`–`P20`) بدون بازبینی تک‌تک تسک‌ها تغییر نکرده‌اند؛ درصد رسمی پیشرفت همچنان از روی تسک‌های `COMPLETED` ثبت‌شده محاسبه می‌شود و وضعیت MVP در این بخش و `HANDOFF.md` گزارش شده است تا از ثبت جعلی پیشرفت جلوگیری شود.
 
 ## Recent Changes
