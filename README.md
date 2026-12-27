@@ -5,6 +5,7 @@
 - **نسخه فعلی:** `0.2.0-mvp` (MVP قابل نصب و قابل استفاده)
 - **وضعیت تست:** `44` تست، `269` بررسی — همه سبز (روی PHP 8.3 + SQLite در محیط تست)
 - **وضعیت استقرار:** `NOT_VERIFIED` — روی هاست واقعی cPanel نصب و تأیید نشده است
+- **بسته آماده:** [GitHub Releases — v0.2.0-mvp](https://github.com/diswebir/petyar/releases/tag/v0.2.0-mvp) (ZIP + SHA-256، ساخت خودکار)
 
 ## قابلیت‌های MVP
 

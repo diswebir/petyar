@@ -16,7 +16,8 @@
 - **MVP قابل اجرا:** بله — نصب، ورود سه نقش، مدیریت مشتری/حیوان/پزشک، رزرو نوبت با کنترل تعارض، ویزیت، گزارش، تنظیمات، پشتیبان و Cron.
 - **آزمون‌ها:** `44` تست / `269` بررسی — `44 passed, 0 failed` روی PHP 8.3 + SQLite (`php tests/run.php`).
 - **بسته انتشار:** `scripts/build-cpanel-zip.sh` واقعاً ZIP می‌سازد؛ ابعاد آخرین ساخت ≈ `374 KB`، `186` فایل، بدون `docs/`, `tests/`, `.env`, `.git/`.
-- **انتشار خودکار:** `.github/workflows/release.yml` (تگ `v*` → تست → ساخت ZIP → GitHub Release) و `.github/workflows/tests.yml` (PHP 8.2/8.3).
+- **انتشار خودکار (تأییدشده):** با تگ `v0.2.0-mvp`، گردش‌کار `release` اجرا شد و Release پیش‌انتشار با دارایی‌های `Veterinary-Management-v0.2.0-mvp-cPanel.zip` (≈ `365 KB`) و `.sha256` منتشر شد.
+- **CI (تأییدشده):** گردش‌کار `tests` روی GitHub Actions برای PHP **8.2** و **8.3** سبز است (`Lint PHP files` + `Run test suite`).
 - **تست روی هاست واقعی cPanel:** `NOT_VERIFIED` — هنوز روی هاست واقعی نصب نشده است. ادعای پشتیبانی واقعی cPanel فقط پس از این تست مجاز است.
 
 ## ماژول‌های تکمیل‌شده (با تست)
