@@ -167,7 +167,7 @@ class FoundationTest extends TestCase
         $this->assertStringContainsString('ذخیره', $html);
         $icon = \Illuminate\Support\Facades\Blade::render('<x-icon name="paw-print" />');
         $this->assertStringContainsString('<svg', $icon);
-        $cal = \Illuminate\Support\Facades\Blade::render('<x-jalali-calendar />');
+        $cal = \Illuminate\Support\Facades\Blade::render('<x-jalali-calendar :jy="1405" :jm="1" />');
         $this->assertStringContainsString('فروردین', $cal);
         $badge = \Illuminate\Support\Facades\Blade::render('<x-status-badge status="completed" />');
         $this->assertStringContainsString('انجام‌شده', $badge);
