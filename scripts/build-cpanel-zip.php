@@ -43,7 +43,7 @@ function copyTree(string $src, string $dst, array $excludeNames = [], array $exc
 {
     if (!is_dir($src)) return;
     if (!is_dir($dst)) mkdir($dst, 0775, true);
-    $it = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($src, FilesystemIterator::SKIP_DOTS));
+    $it = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($src, FilesystemIterator::SKIP_DOTS), RecursiveIteratorIterator::SELF_FIRST);
     foreach ($it as $f) {
         $path = $f->getPathname();
         $name = $f->getFilename();
@@ -56,7 +56,7 @@ function copyTree(string $src, string $dst, array $excludeNames = [], array $exc
         if ($skip) continue;
         $target = $dst . $rel;
         if ($f->isDir()) { if (!is_dir($target)) mkdir($target, 0775, true); }
-        else copy($path, $target);
+        else { $parent = dirname($target); if (!is_dir($parent)) mkdir($parent, 0775, true); copy($path, $target); }
     }
 }
 
