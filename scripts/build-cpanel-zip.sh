@@ -23,7 +23,10 @@ fi
 NAME="Veterinary-Management-v${VERSION}-cPanel"
 DIST="$ROOT/dist"
 BUILD="$(mktemp -d)"
-PKG="$BUILD/$NAME"
+# The archive has NO wrapper folder: extracting it inside /home/USER/ creates
+# /home/USER/petyar_core, /home/USER/public_html_files and /home/USER/guides,
+# which is exactly what public/index.php and the install guide expect.
+PKG="$BUILD"
 CORE="$PKG/petyar_core"
 PUBLIC="$PKG/public_html_files"
 GUIDES="$PKG/guides"
@@ -102,7 +105,7 @@ done
 
 ZIP="$DIST/$NAME.zip"
 rm -f "$ZIP" "$ZIP.sha256"
-( cd "$BUILD" && zip -r -q -9 "$ZIP" "$NAME" )
+( cd "$BUILD" && zip -r -q -9 "$ZIP" petyar_core public_html_files guides )
 
 ( cd "$DIST" && sha256sum "$(basename "$ZIP")" > "$(basename "$ZIP").sha256" )
 
