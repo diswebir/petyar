@@ -203,3 +203,15 @@ code{font-family:ui-monospace,Consolas,monospace;background:#F1F5F9;border-radiu
   .today-jalali{display:none}
   .page{padding:.85rem}
 }
+
+/* Print (Phase 2): clean printable pages for medical record / reports */
+@media print{
+  .sidebar,.topbar,.filter-bar,.no-print,.actions button,.btn{display:none!important}
+  body{background:#fff}
+  .layout{display:block}
+  .main-col{min-width:0}
+  .page{max-width:none;padding:0}
+  .card{box-shadow:none;border:1px solid #ccc;break-inside:avoid}
+  a{color:#000;text-decoration:none}
+  details{display:none}
+}

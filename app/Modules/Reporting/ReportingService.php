@@ -68,6 +68,27 @@ final class ReportingService
     }
 
     /** Status labels (fa) shared by reports and views. */
+    /**
+     * XLSX export of appointment report rows (same fields as appointmentsCsv).
+     * @param list<array<string,mixed>> $rows
+     */
+    public function appointmentsXlsx(array $rows): string
+    {
+        $labels = self::statusLabels();
+        $headers = ['کد نوبت', 'تاریخ', 'شروع', 'پایان', 'وضعیت', 'منبع', 'نوع مراجعه', 'مشتری', 'کد مشتری', 'حیوان', 'کد حیوان', 'پزشک'];
+        $data = [];
+        foreach ($rows as $r) {
+            $data[] = [
+                $r['appointment_code'] ?? '', $r['appointment_date'] ?? '', $r['start_time'] ?? '', $r['end_time'] ?? '',
+                $labels[$r['status'] ?? ''] ?? ($r['status'] ?? ''), $r['source'] ?? '', $r['visit_type_name'] ?? '',
+                trim(($r['customer_first_name'] ?? '') . ' ' . ($r['customer_last_name'] ?? '')), $r['customer_code'] ?? '',
+                $r['pet_name'] ?? '', $r['pet_code'] ?? '',
+                trim(($r['doctor_first_name'] ?? '') . ' ' . ($r['doctor_last_name'] ?? '')),
+            ];
+        }
+        return \App\Core\XlsxWriter::build($headers, $data, 'گزارش نوبت‌ها');
+    }
+
     public static function statusLabels(): array
     {
         return [

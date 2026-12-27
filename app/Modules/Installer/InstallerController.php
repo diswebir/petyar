@@ -367,11 +367,11 @@ final class InstallerController extends Controller
         try {
             $pdo = $this->pdoFromState();
             $settings = new \App\Core\SettingsService($pdo);
-            $settings->set('clinic', 'clinic.name', $name, 'string', null, true);
-            $settings->set('clinic', 'clinic.phone', $this->str('phone', 30), 'string', null, true);
-            $settings->set('clinic', 'clinic.address', $this->str('address', 500), 'string', null, true);
-            $settings->set('brand', 'brand.name', $brand, 'string', null, true);
-            $settings->set('brand', 'brand.primary_color', $color, 'color', null, true);
+            $settings->set('clinic.name', 'clinic', $name, 'string', null, true);
+            $settings->set('clinic.phone', 'clinic', $this->str('phone', 30), 'string', null, true);
+            $settings->set('clinic.address', 'clinic', $this->str('address', 500), 'string', null, true);
+            $settings->set('brand.name', 'brand', $brand, 'string', null, true);
+            $settings->set('brand.primary_color', 'brand', $color, 'color', null, true);
             // Optional logo (public branding, stored directly without DB row requirement at install time)
             $file = $this->ctx->request->files['logo'] ?? null;
             if (is_array($file) && ($file['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_NO_FILE) {
@@ -385,7 +385,7 @@ final class InstallerController extends Controller
                             mkdir($dir, 0775, true);
                         }
                         if (@rename($tmp, $dir . DIRECTORY_SEPARATOR . $destName)) {
-                            $settings->set('brand', 'brand.logo_path', 'branding/' . $destName, 'file', null, true);
+                            $settings->set('brand.logo_path', 'brand', 'branding/' . $destName, 'file', null, true);
                         }
                     }
                 }

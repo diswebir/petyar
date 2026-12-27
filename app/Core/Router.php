@@ -21,7 +21,13 @@ final class Router
             $middleware = $def[3] ?? [];
             $regex = preg_replace_callback(
                 '/\{([A-Za-z_][A-Za-z0-9_]*)\}/',
-                static fn(array $m): string => '(?P<' . $m[1] . '>[0-9]+)',
+                static function (array $m): string {
+                    $name = $m[1];
+                    if ($name === 'uuid') {
+                        return '(?P<uuid>[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})';
+                    }
+                    return '(?P<' . $name . '>' . ($name === 'id' ? '[0-9]+' : '[^/]+') . ')';
+                },
                 $pattern
             ) ?? $pattern;
             $this->routes[] = [

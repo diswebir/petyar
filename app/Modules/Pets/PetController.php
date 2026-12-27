@@ -210,6 +210,9 @@ final class PetController extends Controller
     // ---------- Customer ----------
     public function customerIndex(array $params): Response
     {
+        if ($blocked = $this->requireCustomerPet()) {
+            return $blocked;
+        }
         $customerId = (int)$this->ctx->auth->customerId();
         $result = $this->service()->listFor($this->ctx->auth, [], 0, 100);
         return $this->view('customer/pets/index', [
@@ -223,6 +226,9 @@ final class PetController extends Controller
 
     public function customerCreate(array $params): Response
     {
+        if ($blocked = $this->requireCustomerPet()) {
+            return $blocked;
+        }
         $customerId = (int)$this->ctx->auth->customerId();
         return $this->view('customer/pets/form', [
             'pet' => null, 'types' => $this->service()->types(true), 'breedsByType' => $this->breedsByType(),
@@ -233,6 +239,9 @@ final class PetController extends Controller
 
     public function customerStore(array $params): Response
     {
+        if ($blocked = $this->requireCustomerPet()) {
+            return $blocked;
+        }
         $customerId = (int)$this->ctx->auth->customerId();
         $v = new Validator($this->ctx->request->body);
         $this->validatePetInput($v);
@@ -251,6 +260,9 @@ final class PetController extends Controller
 
     public function customerEdit(array $params): Response
     {
+        if ($blocked = $this->requireCustomerPet()) {
+            return $blocked;
+        }
         $pet = $this->service()->find((int)$params['id']);
         if ($pet === null || !$this->canOwn((int)$params['id'])) {
             return $this->abort(404, 'حیوان یافت نشد.');
@@ -263,6 +275,9 @@ final class PetController extends Controller
 
     public function customerUpdate(array $params): Response
     {
+        if ($blocked = $this->requireCustomerPet()) {
+            return $blocked;
+        }
         $petId = (int)$params['id'];
         if (!$this->canOwn($petId)) {
             return $this->abort(403, 'دسترسی مجاز نیست.');
@@ -283,6 +298,9 @@ final class PetController extends Controller
 
     public function customerArchive(array $params): Response
     {
+        if ($blocked = $this->requireCustomerPet()) {
+            return $blocked;
+        }
         $petId = (int)$params['id'];
         if (!$this->canOwn($petId)) {
             return $this->abort(403, 'دسترسی مجاز نیست.');
@@ -297,12 +315,20 @@ final class PetController extends Controller
 
     public function customerAvatar(array $params): Response
     {
+        if ($blocked = $this->requireCustomerPet()) {
+            return $blocked;
+        }
         $petId = (int)$params['id'];
         if (!$this->canOwn($petId)) {
             return $this->abort(403, 'دسترسی مجاز نیست.');
         }
         $this->handleAvatar($petId);
         return $this->withSuccess($this->redirect('/customer/pets/' . $petId), 'تصویر حیوان به‌روز شد.');
+    }
+
+    private function requireCustomerPet(): ?Response
+    {
+        return $this->ctx->auth->hasRole('customer') ? null : $this->abort(403, 'دسترسی مجاز نیست.');
     }
 
     private function canOwn(int $petId): bool

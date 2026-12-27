@@ -18,7 +18,7 @@ return [
     ['POST', '/change-password', 'Auth\AuthController@changePassword'],
 
     // Private files (ownership checked in controller)
-    ['GET', '/files/{uuid}', 'Shared\FileController@download', $perm('notifications.view')],
+    ['GET', '/files/{uuid}', 'Shared\FileController@download', $auth], // auth only; ownership enforced in controller
 
     // Notifications
     ['GET', '/notifications', 'Dashboard\DashboardController@notifications', $perm('notifications.view')],
@@ -114,6 +114,7 @@ return [
     ['POST', '/admin/backups/passphrase', 'Backup\BackupController@setPassphrase', $perm('backups.configure')],
     ['GET', '/admin/backups/{id}/download', 'Backup\BackupController@download', $perm('backups.download')],
     ['POST', '/admin/backups/{id}/delete', 'Backup\BackupController@delete', $perm('backups.configure')],
+    ['POST', '/admin/backups/{id}/verify', 'Backup\BackupController@verify', $perm('backups.view')],
 
     // ---------- Doctor ----------
     ['GET', '/doctor/dashboard', 'Dashboard\DashboardController@doctorDashboard', $perm('dashboard.view')],

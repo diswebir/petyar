@@ -11,7 +11,7 @@
   <label class="field search-box"><span>جستجو</span><input type="text" name="search" value="<?= e($search) ?>" placeholder="نام، کد مشتری یا موبایل…"></label>
   <button class="btn btn-primary" type="submit">جستجو</button>
   <a class="btn btn-secondary" href="/admin/customers<?= $archived ? '?archived=1' : '' ?>">حذف فیلتر</a>
-  <?php if (!$archived): ?><a class="btn btn-secondary" href="/admin/customers/export">خروجی CSV</a><?php endif; ?>
+  <?php if (!$archived): ?><a class="btn btn-secondary" href="/admin/customers/export">خروجی CSV</a> <a class="btn btn-secondary" href="/admin/customers/export?format=xlsx">خروجی Excel</a><?php endif; ?>
 </form>
 
 <div class="table-wrap">

@@ -14,6 +14,7 @@ $status = (string)$a['status'];
   <?php if ((int)($a['is_reminder_only'] ?? 0) === 1): ?><span class="badge badge-info">فقط یادآوری</span><?php endif; ?>
   <span class="spacer"></span>
   <a class="btn btn-ghost" href="<?= $base ?>">بازگشت</a>
+  <button type="button" class="btn btn-secondary no-print" onclick="window.print()">چاپ نوبت</button>
 </div>
 
 <div class="card">

@@ -56,6 +56,26 @@ final class BackupController extends Controller
         return $this->withSuccess($this->redirect('/admin/backups'), 'کلید بازیابی تنظیم شد؛ آن را در جای امن نگه دارید.');
     }
 
+    public function verify(array $params): Response
+    {
+        $service = $this->service();
+        $record = $service->find((int)$params['id']);
+        if ($record === null) {
+            return $this->abort(404, 'پشتیبان یافت نشد.');
+        }
+        $passphrase = (string)($this->ctx->request->body['passphrase'] ?? '');
+        try {
+            $result = $service->verify($record, $passphrase !== '' ? $passphrase : null);
+        } catch (\Throwable $e) {
+            return $this->backWithError('راستی‌آزمایی ناموفق: ' . $e->getMessage(), '/admin/backups');
+        }
+        $this->ctx->logger?->log('backup', 'backup', 'backup.verified', 'راستی‌آزمایی پشتیبان: ' . ($result['ok'] ? 'موفق' : 'ناموفق') . ' — ' . $result['detail'], $result['ok'] ? 'success' : 'failed', 'info', [], 'backup_record', (int)$params['id']);
+        if ($result['ok']) {
+            return $this->withSuccess($this->redirect('/admin/backups'), 'راستی‌آزمایی موفق: ' . $result['detail']);
+        }
+        return $this->backWithError('راستی‌آزمایی ناموفق: ' . $result['detail'], '/admin/backups');
+    }
+
     public function download(array $params): Response
     {
         $service = $this->service();

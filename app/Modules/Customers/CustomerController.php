@@ -37,6 +37,17 @@ final class CustomerController extends Controller
     private function exportCsv(bool $archived): Response
     {
         $result = $this->service()->listFor($this->ctx->auth, $this->q('search'), 0, 5000, $archived);
+        if ($this->q('format') === 'xlsx') {
+            $data = [];
+            foreach ($result['rows'] as $c) {
+                $data[] = [$c['customer_code'], $c['first_name'], $c['last_name'], $c['mobile'] ?? '', $c['username'] ?? '', $c['email'] ?? '', $c['phone_secondary'] ?? ''];
+            }
+            $xlsx = \App\Core\XlsxWriter::build(['کد مشتری', 'نام', 'نام خانوادگی', 'موبایل', 'نام کاربری', 'ایمیل', 'تلفن دوم'], $data, 'مشتریان');
+            return new Response(200, $xlsx, [
+                'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+                'Content-Disposition' => 'attachment; filename="customers.xlsx"',
+            ]);
+        }
         $out = "\xEF\xBB\xBF" . "کد مشتری,نام,نام خانوادگی,موبایل,نام کاربری,ایمیل,تلفن دوم\r\n";
         foreach ($result['rows'] as $c) {
             $cells = [$c['customer_code'], $c['first_name'], $c['last_name'], $c['mobile'] ?? '', $c['username'] ?? '', $c['email'] ?? '', $c['phone_secondary'] ?? ''];
@@ -230,6 +241,9 @@ final class CustomerController extends Controller
     // ---------- Customer self ----------
     public function customerProfile(array $params): Response
     {
+        if (!$this->ctx->auth->hasRole('customer')) {
+            return $this->abort(403, 'دسترسی مجاز نیست.');
+        }
         $customerId = $this->ctx->auth->customerId();
         $customer = $customerId === null ? null : $this->service()->find($customerId, true);
         if ($customer === null) {
@@ -240,6 +254,9 @@ final class CustomerController extends Controller
 
     public function customerProfileUpdate(array $params): Response
     {
+        if (!$this->ctx->auth->hasRole('customer')) {
+            return $this->abort(403, 'دسترسی مجاز نیست.');
+        }
         $customerId = (int)$this->ctx->auth->customerId();
         try {
             $this->service()->update($customerId, array_merge($this->ctx->request->body, [

@@ -80,6 +80,20 @@ $ipsText = is_array($ips) ? implode("\n", $ips) : '';
     <p class="hint">Cron در cPanel (هر ۵ دقیقه): <code dir="ltr">ea-php83 /home/USER/petyar_core/scripts/cron.php</code> — مسیر را با هاست خود تطبیق دهید.</p>
   </div>
 
+  <div class="card">
+    <h2 class="section-title">ارسال پشتیبان به پیام‌رسان‌ها</h2>
+    <div class="form-grid">
+      <label class="field checkbox-field"><input type="checkbox" name="backup_telegram_enabled" value="1" <?= $checked('backup.telegram_enabled') ?>> ارسال به تلگرام فعال است</label>
+      <label class="field"><span>توکن ربات تلگرام (خالی = بدون تغییر)</span><input type="password" name="backup_telegram_bot_token" dir="ltr" autocomplete="new-password" placeholder="<?= $val('backup.telegram_bot_token') !== '' ? 'تنظیم شده — برای تغییر وارد کنید' : '' ?>"></label>
+      <label class="field"><span>شناسه چت تلگرام</span><input type="text" name="backup_telegram_chat_id" dir="ltr" value="<?= e($val('backup.telegram_chat_id')) ?>"></label>
+      <label class="field checkbox-field"><input type="checkbox" name="backup_bale_enabled" value="1" <?= $checked('backup.bale_enabled') ?>> ارسال به بله فعال است</label>
+      <label class="field"><span>توکن ربات بله (خالی = بدون تغییر)</span><input type="password" name="backup_bale_bot_token" dir="ltr" autocomplete="new-password" placeholder="<?= $val('backup.bale_bot_token') !== '' ? 'تنظیم شده — برای تغییر وارد کنید' : '' ?>"></label>
+      <label class="field"><span>شناسه چت بله</span><input type="text" name="backup_bale_chat_id" dir="ltr" value="<?= e($val('backup.bale_chat_id')) ?>"></label>
+      <label class="field"><span>سقف حجم ارسال (مگابایت)</span><input type="number" name="backup_messenger_max_mb" min="1" value="<?= e($val('backup.messenger_max_mb', '45')) ?>"></label>
+    </div>
+    <p class="hint">بکاپ‌های بزرگ‌تر از سقف با وضعیت «عبور از سقف حجم» ثبت می‌شوند و ارسال نمی‌شوند. توکن‌ها پس از ذخیره فقط برای مدیر قابل مشاهده‌اند و در خروجی‌ها ماسک می‌شوند.</p>
+  </div>
+
   <div class="actions">
     <button class="btn btn-primary" type="submit">ذخیره تنظیمات</button>
   </div>

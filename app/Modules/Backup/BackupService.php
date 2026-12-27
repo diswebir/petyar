@@ -38,8 +38,8 @@ final class BackupService
         $key = hash_pbkdf2('sha256', $passphrase, $salt, 210000, 32, true);
         $verifier = hash_hmac('sha256', 'petyar-backup-verifier-v1', $key);
         $now = null;
-        $this->settings->set('backup', 'backup.passphrase_salt', base64_encode($salt), 'string', null, false);
-        $this->settings->set('backup', 'backup.passphrase_verifier', $verifier, 'string', null, false);
+        $this->settings->set('backup.passphrase_salt', 'backup', base64_encode($salt), 'string', null, false);
+        $this->settings->set('backup.passphrase_verifier', 'backup', $verifier, 'string', null, false);
     }
 
     public function hasPassphrase(): bool
@@ -168,6 +168,11 @@ final class BackupService
             $this->pdo->prepare("UPDATE backup_records SET status = 'completed', size_bytes = ?, checksum_sha256 = ?, completed_at = ? WHERE id = ?")
                 ->execute([$size, $checksum, date('Y-m-d H:i:s'), $recordId]);
             $this->logger?->log('backup', 'backup', 'backup.created', 'پشتیبان تهیه شد: ' . $fileName, 'success', 'info', [], 'backup_record', $recordId);
+            // Optional delivery to Telegram/Bale (configured in settings). Never fail the backup because of delivery.
+            try {
+                $this->deliverToMessengers(['id' => $recordId, 'file_name' => $fileName, 'is_encrypted' => $encrypted ? 1 : 0, 'size_bytes' => $size]);
+            } catch (\Throwable) {
+            }
             $this->pruneOld();
         } catch (\Throwable $e) {
             $this->pdo->prepare("UPDATE backup_records SET status = 'failed', error_message = ?, completed_at = ? WHERE id = ?")
@@ -235,12 +240,14 @@ final class BackupService
             }
             $stmt = $this->pdo->query('SELECT * FROM ' . Database::ident($table));
             $columns = null;
+            $generated = self::generatedColumns($this->pdo, $table);
             while (($row = $stmt->fetch(PDO::FETCH_ASSOC)) !== false) {
                 if ($columns === null) {
-                    $columns = array_keys($row);
+                    $columns = array_values(array_diff(array_keys($row), $generated));
                 }
                 $vals = [];
-                foreach ($row as $v) {
+                foreach ($columns as $colName) {
+                    $v = $row[$colName] ?? null;
                     $vals[] = $v === null ? 'NULL' : $this->pdo->quote((string)$v);
                 }
                 $out .= 'INSERT INTO ' . Database::ident($table) . ' (' . implode(',', array_map(static fn($c) => Database::ident((string)$c), $columns)) . ') VALUES (' . implode(',', $vals) . ");\n";
@@ -304,14 +311,14 @@ final class BackupService
 
     public function absolutePath(array $record): string
     {
-        return $this->backupDir() . DIRECTORY_SEPARATOR . basename((string)$record['relative_path']);
+        return $this->backupDir() . DIRECTORY_SEPARATOR . basename((string)($record['relative_path'] ?? $record['file_name'] ?? ''));
     }
 
     public function delete(int $id): void
     {
         $record = $this->find($id);
         $now = date('Y-m-d H:i:s');
-        $this->pdo->prepare('UPDATE backup_records SET deleted_at = ?, status = \'pruned\', updated_at = NULL WHERE id = ?')->execute([$now, $id]);
+        $this->pdo->prepare('UPDATE backup_records SET deleted_at = ?, status = \'pruned\' WHERE id = ?')->execute([$now, $id]);
         if ($record !== null) {
             $path = $this->absolutePath($record);
             if (is_file($path)) {
@@ -370,4 +377,481 @@ final class BackupService
         // Scheduled backups are stored unencrypted unless a passphrase is configured AND env opt-in? Keep encrypted=false for reliability; admin can create encrypted manually.
         return $this->create(['trigger' => 'scheduled', 'encrypted' => false]);
     }
+
+    // ---------- Verify & restore (Phase 2) ----------
+
+    /**
+     * Verify a backup integrity without applying it: checksum, openability,
+     * and (for encrypted backups) successful decryption with the passphrase.
+     * @return array{ok:bool, detail:string, checksum_ok:bool, format:string}
+     */
+    public function verify(array $record, ?string $passphrase = null): array
+    {
+        $path = $this->absolutePath($record);
+        $result = ['ok' => false, 'detail' => '', 'checksum_ok' => false, 'format' => ''];
+        if (!is_file($path)) {
+            $result['detail'] = 'فایل پشتیبان روی دیسک یافت نشد.';
+            return $result;
+        }
+        $stored = (string)($record['checksum_sha256'] ?? '');
+        $actual = (string)hash_file('sha256', $path);
+        $result['checksum_ok'] = $stored !== '' && hash_equals($stored, $actual);
+        if (!$result['checksum_ok']) {
+            $result['detail'] = 'چک‌سام SHA-256 با رکورد دیتابیس مطابقت ندارد.';
+            return $result;
+        }
+        $head = (string)file_get_contents($path, false, null, 0, 16);
+        if (str_starts_with($head, 'PETYAR-BACKUP-1')) {
+            $result['format'] = 'encrypted';
+            if ($passphrase === null || $passphrase === '') {
+                $result['detail'] = 'چک‌سام درست است؛ برای بررسی رمزگشایی، کلید بازیابی لازم است.';
+                $result['ok'] = true;
+                return $result;
+            }
+            $plain = $this->decrypt((string)file_get_contents($path), $passphrase);
+            $result['detail'] = str_starts_with($plain, 'PK') ? 'رمزگشایی موفق و محتوای ZIP معتبر است.' : 'رمزگشایی موفق و دامپ SQL خوانا است.';
+            $result['ok'] = true;
+            return $result;
+        }
+        if (str_starts_with($head, 'PK')) {
+            $result['format'] = 'zip';
+            $zip = new \ZipArchive();
+            if ($zip->open($path) !== true) {
+                $result['detail'] = 'فایل ZIP قابل باز شدن نیست.';
+                return $result;
+            }
+            $hasSql = $zip->locateName('database.sql') !== false;
+            $count = $zip->numFiles;
+            $zip->close();
+            $result['ok'] = $hasSql;
+            $result['detail'] = $hasSql ? "ZIP معتبر است ({$count} فایل، شامل database.sql)." : 'فایل database.sql در ZIP یافت نشد.';
+            return $result;
+        }
+        $result['format'] = 'sql';
+        $content = (string)file_get_contents($path);
+        $result['ok'] = str_contains($content, 'INSERT INTO');
+        $result['detail'] = $result['ok'] ? 'دامپ SQL معتبر به نظر می‌رسد.' : 'دامپ SQL خالی یا نامعتبر است.';
+        return $result;
+    }
+
+    /**
+     * Restore a backup into the target PDO: drops existing Petyar tables,
+     * re-applies the schema, replays INSERTs (skipping CREATE/SET and
+     * generated columns), and optionally extracts private/ files from the zip.
+     * @return array{inserts:int, errors:list<string>, files:int, tables:int}
+     */
+    public function restoreToPdo(PDO $target, string $backupFile, ?string $passphrase = null, bool $restoreFiles = true): array
+    {
+        if (!is_file($backupFile)) {
+            throw new RuntimeException('فایل پشتیبان یافت نشد: ' . $backupFile);
+        }
+        $raw = (string)file_get_contents($backupFile);
+        $zipBytes = null;
+        $sqlDump = null;
+        $zipEntries = [];
+        if (str_starts_with($raw, 'PETYAR-BACKUP-1')) {
+            if ($passphrase === null || $passphrase === '') {
+                throw new RuntimeException('این پشتیبان رمزنگاری‌شده است؛ کلید بازیابی لازم است.');
+            }
+            $plain = $this->decrypt($raw, $passphrase);
+            if (str_starts_with($plain, 'PK')) {
+                $zipBytes = $plain;
+            } else {
+                $sqlDump = $plain;
+            }
+        } elseif (str_starts_with($raw, 'PK')) {
+            $zipBytes = $raw;
+        } else {
+            $sqlDump = $raw;
+        }
+
+        $filesRestored = 0;
+        if ($zipBytes !== null) {
+            $tmp = tempnam(sys_get_temp_dir(), 'petyar-restore-') . '.zip';
+            file_put_contents($tmp, $zipBytes);
+            $zip = new \ZipArchive();
+            if ($zip->open($tmp) !== true) {
+                @unlink($tmp);
+                throw new RuntimeException('فایل پشتیبان ZIP قابل باز شدن نیست.');
+            }
+            $sqlDump = $zip->getFromName('database.sql');
+            if ($sqlDump === false || $sqlDump === '') {
+                $zip->close();
+                @unlink($tmp);
+                throw new RuntimeException('database.sql در فایل پشتیبان یافت نشد.');
+            }
+            for ($i = 0; $i < $zip->numFiles; $i++) {
+                $zipEntries[] = $zip->getNameIndex($i);
+            }
+            if ($restoreFiles) {
+                $privateBase = $this->corePath . DIRECTORY_SEPARATOR . 'storage' . DIRECTORY_SEPARATOR . 'app' . DIRECTORY_SEPARATOR . 'private';
+                $privateBaseReal = $privateBase;
+                foreach ($zipEntries as $entry) {
+                    if (!str_starts_with($entry, 'private/') || str_ends_with($entry, '/')) {
+                        continue;
+                    }
+                    $relative = substr($entry, strlen('private/'));
+                    $dest = $privateBase . DIRECTORY_SEPARATOR . str_replace('/', DIRECTORY_SEPARATOR, $relative);
+                    $destDir = dirname($dest);
+                    // Path traversal guard.
+                    $destReal = $destDir === '' ? $dest : ($destDir . DIRECTORY_SEPARATOR . basename($dest));
+                    if (!str_starts_with($destReal, $privateBaseReal)) {
+                        continue;
+                    }
+                    if (!is_dir($destDir)) {
+                        mkdir($destDir, 0775, true);
+                    }
+                    $content = $zip->getFromName($entry);
+                    if ($content !== false) {
+                        file_put_contents($dest, $content);
+                        $filesRestored++;
+                    }
+                }
+            }
+            $zip->close();
+            @unlink($tmp);
+        }
+        if ($sqlDump === null || $sqlDump === '') {
+            throw new RuntimeException('دامپ SQL خالی است.');
+        }
+
+        $driver = Database::driver($target);
+        $errors = [];
+        $inserts = 0;
+
+        // 1) Drop existing tables and re-apply schema on the target.
+        $target->exec($driver === 'sqlite' ? 'PRAGMA foreign_keys=OFF' : 'SET FOREIGN_KEY_CHECKS=0');
+        $existing = $driver === 'mysql'
+            ? $target->query("SELECT TABLE_NAME FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_TYPE='BASE TABLE'")->fetchAll(PDO::FETCH_COLUMN)
+            : $target->query("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'")->fetchAll(PDO::FETCH_COLUMN);
+        foreach ($existing as $table) {
+            $target->exec('DROP TABLE IF EXISTS ' . Database::ident((string)$table));
+        }
+        $schemaFile = $this->corePath . DIRECTORY_SEPARATOR . 'database' . DIRECTORY_SEPARATOR . ($driver === 'mysql' ? 'schema.mysql.sql' : 'schema.sqlite.sql');
+        $schemaSql = (string)file_get_contents($schemaFile);
+        $schemaLines = [];
+        foreach (explode("\n", $schemaSql) as $line) {
+            if (str_starts_with(trim($line), '--')) {
+                continue;
+            }
+            $schemaLines[] = $line;
+        }
+        foreach (explode(';', implode("\n", $schemaLines)) as $statement) {
+            $statement = trim($statement);
+            if ($statement === '') {
+                continue;
+            }
+            try {
+                $target->exec($statement);
+            } catch (\Throwable $e) {
+                $errors[] = 'schema: ' . $e->getMessage();
+            }
+        }
+
+        // Precompute generated columns per target table.
+        $generatedByTable = [];
+        foreach ($existing as $table) {
+            $generatedByTable[(string)$table] = self::generatedColumns($target, (string)$table);
+        }
+        // Also for tables that only exist in the dump (fresh target): query after schema apply.
+        $freshTables = $driver === 'mysql'
+            ? $target->query("SELECT TABLE_NAME FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_TYPE='BASE TABLE'")->fetchAll(PDO::FETCH_COLUMN)
+            : $target->query("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'")->fetchAll(PDO::FETCH_COLUMN);
+        foreach ($freshTables as $table) {
+            if (!isset($generatedByTable[(string)$table])) {
+                $generatedByTable[(string)$table] = self::generatedColumns($target, (string)$table);
+            }
+        }
+
+        // 2) Replay INSERT statements line by line (our dump is one INSERT per line).
+        $target->exec('BEGIN');
+        try {
+            foreach (explode("\n", $sqlDump) as $rawLine) {
+                $line = trim($rawLine);
+                if ($line === '' || str_starts_with($line, '--')) {
+                    continue;
+                }
+                $upper = strtoupper($line);
+                if (str_starts_with($upper, 'SET ') || str_starts_with($upper, 'PRAGMA ')) {
+                    continue;
+                }
+                if (str_starts_with($upper, 'CREATE TABLE')) {
+                    continue; // schema already applied above
+                }
+                if (!str_starts_with($upper, 'INSERT INTO')) {
+                    continue;
+                }
+                $statement = self::transformInsert($line, $generatedByTable);
+                try {
+                    $target->exec($statement);
+                    $inserts++;
+                } catch (\Throwable $e) {
+                    $errors[] = $e->getMessage();
+                    if (count($errors) > 20) {
+                        break;
+                    }
+                }
+            }
+            $target->exec('COMMIT');
+        } catch (\Throwable $e) {
+            try { $target->exec('ROLLBACK'); } catch (\Throwable) {}
+            $errors[] = $e->getMessage();
+        }
+        $target->exec($driver === 'sqlite' ? 'PRAGMA foreign_keys=ON' : 'SET FOREIGN_KEY_CHECKS=1');
+
+        $tablesNow = $driver === 'mysql'
+            ? (int)$target->query("SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_TYPE='BASE TABLE'")->fetchColumn()
+            : (int)$target->query("SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'")->fetchColumn();
+
+        $this->logger?->log('backup', 'backup', 'backup.restored', 'بازیابی پشتیبان انجام شد', $errors === [] ? 'success' : 'failed', $errors === [] ? 'info' : 'error', ['inserts' => $inserts, 'errors' => count($errors), 'files' => $filesRestored]);
+        return ['inserts' => $inserts, 'errors' => $errors, 'files' => $filesRestored, 'tables' => $tablesNow];
+    }
+
+    /** @return list<string> generated column names of a table on the given connection */
+    public static function generatedColumns(PDO $pdo, string $table): array
+    {
+        try {
+            if (Database::driver($pdo) === 'mysql') {
+                $stmt = $pdo->prepare('SHOW FULL COLUMNS FROM ' . Database::ident($table));
+                $stmt->execute();
+                $out = [];
+                foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $col) {
+                    $extra = (string)($col['Extra'] ?? '');
+                    if (str_contains(strtoupper($extra), 'GENERATED')) {
+                        $out[] = (string)$col['Field'];
+                    }
+                }
+                return $out;
+            }
+            $stmt = $pdo->prepare('PRAGMA table_xinfo(' . Database::ident($table) . ')');
+            $stmt->execute();
+            $out = [];
+            foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $col) {
+                if ((int)($col['hidden'] ?? 0) > 0) {
+                    $out[] = (string)$col['name'];
+                }
+            }
+            return $out;
+        } catch (\Throwable) {
+            return [];
+        }
+    }
+
+    /**
+     * Remove generated columns from a one-line INSERT produced by dumpDatabase().
+     * @param array<string,list<string>> $generatedByTable
+     */
+    public static function transformInsert(string $line, array $generatedByTable): string
+    {
+        if (preg_match('/^INSERT INTO\s+(`[^`]+`|"[^"]+"|[A-Za-z0-9_]+)\s*\((.+)\)\s*VALUES\s*\((.*)\);\s*$/i', $line, $m) !== 1) {
+            return $line;
+        }
+        $table = trim($m[1], '`\"');
+        $generated = $generatedByTable[$table] ?? [];
+        if ($generated === []) {
+            return $line;
+        }
+        $columns = array_map(static fn($c) => trim((string)$c, " \t`\""), explode(',', $m[2]));
+        $values = self::splitSqlValues($m[3]);
+        if (count($columns) !== count($values)) {
+            return $line;
+        }
+        $keepCols = [];
+        $keepVals = [];
+        foreach ($columns as $idx => $col) {
+            if (in_array($col, $generated, true)) {
+                continue;
+            }
+            $keepCols[] = Database::ident($col);
+            $keepVals[] = $values[$idx];
+        }
+        return 'INSERT INTO ' . Database::ident($table) . ' (' . implode(',', $keepCols) . ') VALUES (' . implode(',', $keepVals) . ');';
+    }
+
+    /** Split a VALUES tuple on top-level commas, respecting quoted strings ('' and \' escapes). @return list<string> */
+    public static function splitSqlValues(string $values): array
+    {
+        $out = [];
+        $buf = '';
+        $inSingle = false;
+        $len = strlen($values);
+        for ($i = 0; $i < $len; $i++) {
+            $ch = $values[$i];
+            if ($inSingle) {
+                $buf .= $ch;
+                if ($ch === '\\' && $i + 1 < $len) {
+                    $buf .= $values[++$i];
+                    continue;
+                }
+                if ($ch === "'") {
+                    if ($i + 1 < $len && $values[$i + 1] === "'") {
+                        $buf .= $values[++$i];
+                        continue;
+                    }
+                    $inSingle = false;
+                }
+                continue;
+            }
+            if ($ch === "'") {
+                $inSingle = true;
+                $buf .= $ch;
+                continue;
+            }
+            if ($ch === ',') {
+                $out[] = trim($buf);
+                $buf = '';
+                continue;
+            }
+            $buf .= $ch;
+        }
+        if (trim($buf) !== '') {
+            $out[] = trim($buf);
+        }
+        return $out;
+    }
+
+    // ---------- Messenger delivery (Telegram / Bale) ----------
+
+    /**
+     * Deliver a completed backup file to configured messengers.
+     * Statuses recorded in backup_deliveries: success|failed|skipped_size_limit.
+     * @param array<string,mixed> $record backup_records row (id, file_name, is_encrypted, size_bytes)
+     * @return array<string,string> channel => status
+     */
+    public function deliverToMessengers(array $record): array
+    {
+        $results = [];
+        $backupId = (int)($record['id'] ?? 0);
+        $path = $this->absolutePath($record);
+        $channels = [
+            'telegram' => [
+                'enabled' => $this->settings->bool('backup.telegram_enabled', false),
+                'token' => $this->settings->string('backup.telegram_bot_token', ''),
+                'chat' => $this->settings->string('backup.telegram_chat_id', ''),
+                'url' => 'https://api.telegram.org/bot%s/sendDocument',
+            ],
+            'bale' => [
+                'enabled' => $this->settings->bool('backup.bale_enabled', false),
+                'token' => $this->settings->string('backup.bale_bot_token', ''),
+                'chat' => $this->settings->string('backup.bale_chat_id', ''),
+                'url' => 'https://tapi.bale.ai/bot%s/sendDocument',
+            ],
+        ];
+        $maxMb = max(1, $this->settings->int('backup.messenger_max_mb', 45));
+        $isEncrypted = (int)($record['is_encrypted'] ?? 0) === 1;
+        foreach ($channels as $channel => $cfg) {
+            if (!$cfg['enabled'] || $cfg['token'] === '' || $cfg['chat'] === '') {
+                continue;
+            }
+            $status = 'failed';
+            $error = null;
+            $remoteId = null;
+            try {
+                if (!is_file($path)) {
+                    throw new RuntimeException('فایل پشتیبان یافت نشد.');
+                }
+                $size = (int)filesize($path);
+                if ($size > $maxMb * 1024 * 1024) {
+                    $status = 'skipped_size_limit';
+                } else {
+                    $upload = self::sendDocumentMultipart(
+                        sprintf($cfg['url'], $cfg['token']),
+                        [
+                            'chat_id' => $cfg['chat'],
+                            'caption' => 'پشتیبان پتیار — ' . (string)($record['file_name'] ?? basename($path)) . ($isEncrypted ? ' (رمزنگاری‌شده)' : ''),
+                        ],
+                        $path,
+                        basename($path)
+                    );
+                    $decoded = json_decode($upload['body'], true);
+                    if ($upload['code'] >= 200 && $upload['code'] < 300 && is_array($decoded) && ($decoded['ok'] ?? false) === true) {
+                        $status = 'success';
+                        $remoteId = isset($decoded['result']['message_id']) ? (string)$decoded['result']['message_id'] : null;
+                    } else {
+                        $error = 'HTTP ' . $upload['code'] . ': ' . mb_substr($upload['body'], 0, 300);
+                    }
+                }
+            } catch (\Throwable $e) {
+                $error = mb_substr($e->getMessage(), 0, 500);
+            }
+            $results[$channel] = $status;
+            try {
+                $this->pdo->prepare(
+                    'INSERT INTO backup_deliveries (backup_record_id, channel, destination_masked, status, encrypted_size_bytes, remote_message_id, error_message, attempted_at)
+                     VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
+                )->execute([
+                    $backupId, $channel, self::maskDestination($cfg['chat']), $status,
+                    $isEncrypted ? (int)($record['size_bytes'] ?? 0) : null,
+                    $remoteId, $error, date('Y-m-d H:i:s'),
+                ]);
+            } catch (\Throwable) {
+            }
+            $this->logger?->log('backup', 'backup', 'backup.delivered.' . $channel, 'تحویل پشتیبان به ' . $channel . ': ' . $status, $status === 'success' ? 'success' : ($status === 'skipped_size_limit' ? 'success' : 'failed'), $status === 'failed' ? 'error' : 'info', [], 'backup_record', $backupId);
+        }
+        return $results;
+    }
+
+    private static function maskDestination(string $chatId): string
+    {
+        $len = strlen($chatId);
+        if ($len <= 4) {
+            return '****';
+        }
+        return substr($chatId, 0, 2) . str_repeat('*', max(3, $len - 4)) . substr($chatId, -2);
+    }
+
+    /**
+     * POST multipart/form-data (chat_id + caption + document[]) via cURL when available, else streams.
+     * @param array<string,string> $fields
+     * @return array{code:int, body:string}
+     */
+    public static function sendDocumentMultipart(string $url, array $fields, string $filePath, string $fileName): array
+    {
+        $fileContents = (string)file_get_contents($filePath);
+        if (extension_loaded('curl')) {
+            $post = $fields;
+            $post['document'] = new \CURLFile($filePath, 'application/octet-stream', $fileName);
+            $ch = curl_init($url);
+            curl_setopt_array($ch, [
+                CURLOPT_POST => true,
+                CURLOPT_POSTFIELDS => $post,
+                CURLOPT_RETURNTRANSFER => true,
+                CURLOPT_TIMEOUT => 120,
+                CURLOPT_CONNECTTIMEOUT => 20,
+            ]);
+            $body = curl_exec($ch);
+            $code = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
+            $err = curl_error($ch);
+            curl_close($ch);
+            if ($body === false) {
+                throw new RuntimeException('ارسال پیام‌رسان ناموفق بود: ' . $err);
+            }
+            return ['code' => $code, 'body' => (string)$body];
+        }
+        $boundary = 'PetyarBoundary' . bin2hex(random_bytes(8));
+        $payload = '';
+        foreach ($fields as $name => $value) {
+            $payload .= "--{$boundary}\r\nContent-Disposition: form-data; name=\"{$name}\"\r\n\r\n{$value}\r\n";
+        }
+        $payload .= "--{$boundary}\r\nContent-Disposition: form-data; name=\"document\"; filename=\"" . str_replace('"', '', $fileName) . "\"\r\nContent-Type: application/octet-stream\r\n\r\n" . $fileContents . "\r\n--{$boundary}--\r\n";
+        $context = stream_context_create(['http' => [
+            'method' => 'POST',
+            'header' => 'Content-Type: multipart/form-data; boundary=' . $boundary,
+            'content' => $payload,
+            'timeout' => 120,
+            'ignore_errors' => true,
+        ]]);
+        $body = @file_get_contents($url, false, $context);
+        if ($body === false) {
+            throw new RuntimeException('ارسال پیام‌رسان ناموفق بود (اتصال برقرار نشد).');
+        }
+        $code = 0;
+        foreach (($http_response_header ?? []) as $h) {
+            if (preg_match('#^HTTP/\S+\s+(\d+)#', $h, $m) === 1) {
+                $code = (int)$m[1];
+            }
+        }
+        return ['code' => $code, 'body' => (string)$body];
+    }
+
 }

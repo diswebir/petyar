@@ -17,6 +17,7 @@ $insuranceFa = ['active' => '<span class="badge badge-success">فعال</span>',
   <span class="badge"><code><?= e($pet['pet_code'] ?? '') ?></code></span>
   <?= ($pet['visit_status'] ?? '') === 'visited' ? '<span class="badge badge-success">ویزیت‌شده</span>' : '<span class="badge badge-warning">ویزیت‌نشده</span>' ?>
   <span class="spacer"></span>
+  <button type="button" class="btn btn-secondary no-print" onclick="window.print()">چاپ پرونده</button>
   <?php if ($isCustomer): ?><a class="btn btn-ghost" href="/customer/pets">حیوانات من</a>
   <?php elseif (!empty($authRoles) && in_array('doctor', $authRoles, true) && !in_array('admin', $authRoles, true)): ?><a class="btn btn-ghost" href="/doctor/customers">بازگشت</a>
   <?php else: ?><a class="btn btn-ghost" href="/admin/pets/<?= (int)$pet['id'] ?>">مشاهده حیوان</a><?php endif; ?>

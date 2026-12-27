@@ -159,6 +159,13 @@ final class Seeder
             ['backup', 'backup.retention_days', '30', 'integer', 0, 'نگهداری بکاپ (روز)'],
             ['backup', 'backup.max_retained', '10', 'integer', 0, 'حداکثر تعداد بکاپ نگه‌داری‌شده'],
             ['backup', 'backup.passphrase_salt', '', 'string', 0, 'نمک PBKDF2 رمز بکاپ'],
+            ['backup', 'backup.telegram_enabled', 'false', 'boolean', 0, 'ارسال بکاپ به تلگرام'],
+            ['backup', 'backup.telegram_bot_token', '', 'string', 0, 'توکن ربات تلگرام'],
+            ['backup', 'backup.telegram_chat_id', '', 'string', 0, 'شناسه چت تلگرام'],
+            ['backup', 'backup.bale_enabled', 'false', 'boolean', 0, 'ارسال بکاپ به بله'],
+            ['backup', 'backup.bale_bot_token', '', 'string', 0, 'توکن ربات بله'],
+            ['backup', 'backup.bale_chat_id', '', 'string', 0, 'شناسه چت بله'],
+            ['backup', 'backup.messenger_max_mb', '45', 'integer', 0, 'سقف حجم ارسال بکاپ به پیام‌رسان (مگابایت)'],
             ['backup', 'backup.passphrase_verifier', '', 'string', 0, 'تأییدیه رمز بکاپ (بدون ذخیره رمز)'],
         ];
     }

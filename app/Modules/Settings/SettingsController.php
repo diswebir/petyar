@@ -61,6 +61,23 @@ final class SettingsController extends Controller
             $this->ctx->settings->set('security.admin_ip_whitelist', 'security', (string)json_encode($ips), 'json', $actorId);
         }
         $this->ctx->settings->set('backup.enabled', 'backup', isset($body['backup_enabled']) ? 'true' : 'false', 'boolean', $actorId);
+        // Messenger delivery (tokens are secrets: blank input keeps the stored value)
+        $this->ctx->settings->set('backup.telegram_enabled', 'backup', isset($body['backup_telegram_enabled']) ? 'true' : 'false', 'boolean', $actorId);
+        $this->ctx->settings->set('backup.bale_enabled', 'backup', isset($body['backup_bale_enabled']) ? 'true' : 'false', 'boolean', $actorId);
+        foreach ([
+            'backup_telegram_bot_token' => 'backup.telegram_bot_token',
+            'backup_telegram_chat_id' => 'backup.telegram_chat_id',
+            'backup_bale_bot_token' => 'backup.bale_bot_token',
+            'backup_bale_chat_id' => 'backup.bale_chat_id',
+        ] as $input => $key) {
+            $v = trim((string)($body[$input] ?? ''));
+            if ($v !== '') {
+                $this->ctx->settings->set($key, 'backup', $v, 'string', $actorId, false);
+            }
+        }
+        if (isset($body['backup_messenger_max_mb']) && trim((string)$body['backup_messenger_max_mb']) !== '') {
+            $this->ctx->settings->set('backup.messenger_max_mb', 'backup', (string)max(1, (int)$body['backup_messenger_max_mb']), 'integer', $actorId, false);
+        }
         // Logo upload (public branding)
         $file = $this->ctx->request->files['logo'] ?? null;
         if (is_array($file) && ($file['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_NO_FILE) {

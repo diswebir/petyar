@@ -27,6 +27,8 @@ if (str_contains($path, '/doctor/')) { $isDoctorMode = true; }
   <?= jalali_picker('date_to', ($filters['date_to'] ?? '') !== '' ? $filters['date_to'] : null, 'تا تاریخ') ?>
   <button class="btn btn-primary" type="submit">تهیه گزارش</button>
   <a class="btn btn-secondary" href="<?= $isDoctorMode ? '/doctor/reports/export' : '/admin/reports/export' ?>?<?= e(http_build_query(array_filter($filters, static fn($v) => $v !== '' && $v !== null))) ?>">خروجی CSV</a>
+  <a class="btn btn-secondary" href="<?= $isDoctorMode ? '/doctor/reports/export' : '/admin/reports/export' ?>?<?= e(http_build_query(array_merge(array_filter($filters, static fn($v) => $v !== '' && $v !== null), ['format' => 'xlsx']))) ?>">خروجی Excel</a>
+  <button type="button" class="btn btn-secondary no-print" onclick="window.print()">چاپ گزارش</button>
 </form>
 
 <div class="table-wrap">

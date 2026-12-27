@@ -52,11 +52,20 @@
           <td><?= !empty($b['completed_at']) ? jalali((string)$b['completed_at'], 'Y/m/d H:i') : '—' ?></td>
           <td><span class="actions">
             <?php if (($b['status'] ?? '') === 'completed'): ?><a class="btn btn-sm btn-secondary" href="/admin/backups/<?= (int)$b['id'] ?>/download">دانلود</a><?php endif; ?>
+            <?php if (($b['status'] ?? '') === 'completed'): ?>
+            <form method="post" action="/admin/backups/<?= (int)$b['id'] ?>/verify" class="actions">
+              <input type="hidden" name="_token" value="<?= e($csrfToken ?? '') ?>">
+              <input type="password" name="passphrase" placeholder="کلید بازیابی (برای رمزنگاری‌شده)" autocomplete="current-password" style="border:1px solid var(--border);border-radius:8px;padding:.3rem .5rem;font-size:.8rem;max-width:190px">
+              <button class="btn btn-sm" type="submit">راستی‌آزمایی</button>
+            </form>
+            <?php endif; ?>
             <form method="post" action="/admin/backups/<?= (int)$b['id'] ?>/delete" data-confirm="این پشتیبان حذف شود؟"><input type="hidden" name="_token" value="<?= e($csrfToken ?? '') ?>"><button class="btn btn-sm btn-danger" type="submit">حذف</button></form>
           </span></td>
         </tr>
       <?php endforeach; ?>
       </tbody></table></div>
   <?php endif; ?>
-  <p class="hint">بازیابی (Restore) پس از تأیید رمز عبور مدیر از مسیر دستی در سرور انجام می‌شود؛ برای امنیت، بازیابی یک‌کلیکه در MVP فعال نیست.</p>
+  <div class="alert alert-warning">بازیابی از طریق اسکریپت خط فرمان روی سرور انجام می‌شود (برای امنیت، بازیابی تحت وب یک‌کلیکه وجود ندارد). دستور کار:
+    <br><code dir="ltr">php /home/USER/petyar_core/scripts/restore.php --file=/home/USER/petyar_core/storage/app/backups/FILE.zip --confirm=RESTORE</code>
+    <br>اسکریپت پیش از بازیابی یک بکاپ ایمنی می‌گیرد و بدون <code>--confirm=RESTORE</code> اجرا نمی‌شود. برای فایل رمزنگاری‌شده <code dir="ltr">--passphrase=...</code> لازم است.</div>
 </div>

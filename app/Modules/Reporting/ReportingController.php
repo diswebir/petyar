@@ -35,6 +35,14 @@ final class ReportingController extends Controller
     {
         $service = new ReportingService($this->ctx->pdo);
         $rows = $service->appointmentsReport($this->ctx->auth, $this->filters(), 5000);
+        if ($this->q('format') === 'xlsx') {
+            $xlsx = $service->appointmentsXlsx($rows);
+            $this->ctx->logger?->log('activity', 'reports', 'reports.exported', 'خروجی Excel گزارش نوبت‌ها (' . count($rows) . ' ردیف)');
+            return new Response(200, $xlsx, [
+                'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+                'Content-Disposition' => 'attachment; filename="appointments-report.xlsx"',
+            ]);
+        }
         $csv = $service->appointmentsCsv($rows);
         $this->ctx->logger?->log('activity', 'reports', 'reports.exported', 'خروجی CSV گزارش نوبت‌ها (' . count($rows) . ' ردیف)');
         return new Response(200, $csv, [
