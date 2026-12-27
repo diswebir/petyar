@@ -58,6 +58,7 @@ class AuthAndAccessTest extends TestCase
     {
         $this->actingAs($this->customerUser)->get('/admin/customers')->assertForbidden();
         $this->actingAs($this->customerUser)->get('/doctor/dashboard')->assertForbidden();
+        \Illuminate\Support\Facades\Auth::logout();
         $this->get('/admin/dashboard')->assertRedirect('/login');
         $this->get('/')->assertRedirect('/login');
     }
