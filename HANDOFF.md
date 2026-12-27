@@ -1,7 +1,7 @@
 # Agent Handoff
 
 **تاریخ:** `2026-12-27` (`1405/10/06`) — ‏UTC
-**شاخه گیت:** `arena/6d670f3a-petyar` | **حالت اجرایی:** `MODE = IMPLEMENT` (MVP) | **نسخه:** `0.1.0`
+**شاخه گیت:** `arena/6d670f3a-petyar` | **حالت اجرایی:** `MODE = IMPLEMENT` (MVP) | **نسخه:** `0.2.0`
 
 ## Last Completed Work
 
@@ -57,3 +57,11 @@
 - `public/install.php` پس از نصب موفق خودش را حذف می‌کند؛ در نصب مجدد (دیتابیس پر) از Artifact جدید ZIP استفاده کنید.
 - `database/schema.sql` باید با Migrationها همگام بماند؛ CI اسکیما را روی MySQL واقعی Import و Verify می‌کند.
 - همیشه فقط روی شاخه جلسات جاری کار کنید؛ تگ انتشار `v*.*.*` تریگر Release خودکار است.
+
+## به‌روزرسانی P04 — ‏`v0.2.0` (‏2026-12-27)
+- فاز **P04 Foundation** کامل شد (جزئیات: `docs/07-phases/P04-foundation/PHASE_PROGRESS.md` — ‏۹/۱۰ تسک، ‏۹۰٫۰٪؛ T010 در `IN_REVIEW`).
+- هسته ماژولار `app/Modules/Core/`: `PrivateStorageService`، `NotificationService`، `SequenceCodeGenerator`، میدلورهای correlation/security، `DomainException`.
+- جدول‌های جدید: `uploaded_files`، `notifications`، `code_sequences`، ستون `pets.pet_code` (migration ‏000010 + ‏`schema.sql` ‏۲۴ جدولی).
+- فرانت Vite/Tailwind/Alpine: کامپوننت‌های Blade (۲۳+icon) و ۴ layout؛ build در CI و Release قبل از بسته‌بندی اجرا می‌شود.
+- اعلان رویدادها (booking/status/medical/account) و مدارک خصوصی حیوان در هر سه پنل فعال است.
+- شواهد: CI run ‏`52141248360` سبز (۲۵ تست، MySQL 8، زیپ verify عمیق). گام بعدی کاربر: مرور و merge ‏PR #5، سپس تگ انتشار (‏`v*.*.*`) برای Release خودکار؛ تست نصب روی cPanel واقعی هنوز انجام نشده است.

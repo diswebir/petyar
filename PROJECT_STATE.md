@@ -5,7 +5,7 @@
 ## Project Information
 
 - **Project Name:** پتیار (Petyar) — سامانه جامع مدیریت کلینیک دامپزشکی و پت‌شاپ
-- **Current Version:** `0.1.0` — MVP (نسخه هدف انتشار کامل: `v1.0.0`)
+- **Current Version:** `0.2.0` — MVP ‏`v0.1.0` + فاز P04 زیرساخت (نسخه هدف انتشار کامل: `v1.0.0`)
 - **Last Updated:** `2026-12-27` (`1405/10/06`) — UTC
 - **Execution Mode:** `MODE = IMPLEMENT` (دامنه MVP طبق دستور کارفرما در 2026-12-27؛ تکمیل فازهای کامل P04–P20 ادامه دارد)
 - **Architecture Status:** `PROPOSED` (معماری Modular Monolith با Laravel 12 / PHP 8.2+ / MySQL 8.0+ یا MariaDB 10.6+ InnoDB؛ ۱۲ تصمیم `ADR-001..ADR-012` در انتظار تأیید کارفرما)
@@ -105,3 +105,8 @@
 8. `docs/01-requirements/REQUIREMENTS_TRACEABILITY.md`
 9. `docs/02-architecture/ARCHITECTURE_DECISIONS.md`
 10. `docs/07-phases/ROADMAP.md`
+
+## شواهد CI — فاز P04 (‏v0.2.0)
+- Run `52141248360` روی PR #5 ‏(شاخه `arena/6d670f3a-petyar`): **سبز کامل** — PHPUnit ‏25/25 (SQLite)، `schema.sql` روی MySQL 8 واقعی (۲۴ جدول)، build زیپ cPanel + verify عمیق (شامل `public_html/build/manifest.json` و مسیرهای عمیق vendor).
+- پیشرفت فاز P04: ‏۹ از ۱۰ تسک `COMPLETED` ‏(۹۰٫۰٪)؛ ‏T010 ‏(`IN_REVIEW`: نصب پکیج Pest + اجرای Playwright در CI مرورگر آینده) و اثبات روی cPanel واقعی همچنان `NOT_VERIFIED_ON_REAL_CPANEL`.
+- اصلاح مهم حین CI: ‏`copyTree` سازنده زیپ با `SELF_FIRST` اصلاح شد؛ پیش‌تر فایل‌های عمیق (مثل assets بیلدشده) ممکن بود در زیپ جا بیفتند — حالا verify عمیق در CI اجباری است.
