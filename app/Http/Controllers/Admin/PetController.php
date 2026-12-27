@@ -35,7 +35,7 @@ class PetController extends Controller
     }
     public function show(Pet $pet)
     {
-        $pet->load(['customer.user','customer.preferredDoctor.user','type','medicalRecords.doctor.user','appointments.doctor.user']);
+        $pet->load(['customer.user','customer.preferredDoctor.user','type','medicalRecords.doctor.user','appointments.doctor.user','files']);
         $records = $pet->medicalRecords()->with('doctor.user')->latest('recorded_at')->get();
         return view('admin.pets.show', compact('pet','records'));
     }

@@ -71,6 +71,15 @@ jobs:
           echo "Building Petyar v$VERSION"
       - name: Install production dependencies
         run: composer install --no-interaction --prefer-dist --no-dev --optimize-autoloader
+      - name: Set up Node (frontend build)
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Build frontend assets (Vite/Tailwind)
+        run: |
+          npm ci
+          npm run build
       - name: Build cPanel ZIP
         run: php scripts/build-cpanel-zip.php --version="${{ steps.ver.outputs.version }}"
       - name: Verify package contents
@@ -80,6 +89,7 @@ jobs:
           unzip -l "$ZIP" | grep -q "petyar_core/vendor/autoload.php"
           unzip -l "$ZIP" | grep -q "public_html/install.php"
           unzip -l "$ZIP" | grep -q "petyar_core/database/schema.sql"
+          unzip -l "$ZIP" | grep -q "public_html/build/manifest.json"
           if unzip -l "$ZIP" | grep -Eq "(^| )docs/|(^| )tests/|petyar_core/\.env$|\.git/"; then
             echo "Forbidden paths found in package!"; exit 1
           fi

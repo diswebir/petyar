@@ -1,0 +1,9 @@
+<?php
+// cPanel front-controller stub: public_html/index.php expects petyar_core one level up.
+// Copy as public_html/index.php on cPanel hosts; the release ZIP already ships this layout.
+$core = __DIR__ . '/../petyar_core';
+define('LARAVEL_START', microtime(true));
+if (!file_exists($core . '/vendor/autoload.php')) { http_response_code(500); exit('Vendor missing. Run the installer.'); }
+require $core . '/vendor/autoload.php';
+$app = require_once $core . '/bootstrap/app.php';
+$app->handleRequest(Illuminate\Http\Request::capture());

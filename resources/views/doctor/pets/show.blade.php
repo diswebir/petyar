@@ -12,4 +12,5 @@
 @if($r->notes)<div><strong>یادداشت:</strong> {{ $r->notes }}</div>@endif</div>
 @empty<div class="empty">پرونده پزشکی‌ای نیست.</div>@endforelse</div>
 <div class="card"><h2>نوبت‌ها با من</h2>@if($appointments->isEmpty())<div class="empty">نوبتی نیست.</div>@else<div class="table-wrap"><table><tr><th>تاریخ</th><th>ساعت</th><th>وضعیت</th></tr>@foreach($appointments as $a)<tr><td><a href="{{ route('doctor.appointments.show',$a) }}">{{ \App\Support\Jalali::formatFa($a->appointment_date) }}</a></td><td>{{ \App\Support\Fa::time($a->start_time) }}</td><td><x-status-badge :status="$a->status"/></td></tr>@endforeach</table></div>@endif</div>
+@include('pets.documents')
 @endsection

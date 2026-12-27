@@ -12,4 +12,5 @@
 @empty<div class="empty">پرونده پزشکی‌ای برای این حیوان ثبت نشده است.</div>@endforelse</div>
 <div class="card"><h2>نوبت‌های اخیر</h2>@if($appointments->isEmpty())<div class="empty">نوبتی نیست.</div>@else<div class="table-wrap"><table><tr><th>تاریخ</th><th>ساعت</th><th>پزشک</th><th>وضعیت</th></tr>@foreach($appointments as $a)<tr><td><a href="{{ route('customer.appointments.show',$a) }}">{{ \App\Support\Jalali::formatFa($a->appointment_date) }}</a></td><td>{{ \App\Support\Fa::time($a->start_time) }}</td><td>{{ $a->doctor?->user?->full_name }}</td><td><x-status-badge :status="$a->status"/></td></tr>@endforeach</table></div>@endif</div>
 <form method="POST" action="{{ route('customer.pets.destroy',$pet) }}" data-confirm="این حیوان بایگانی شود؟">@csrf @method('DELETE')<button class="btn danger small" type="submit">بایگانی حیوان</button></form>
+@include('pets.documents')
 @endsection

@@ -6,7 +6,9 @@ use App\Models\Customer;
 use App\Models\Doctor;
 use App\Services\AuditService;
 use App\Services\BookingService;
+use App\Modules\Core\Services\NotificationService;
 use App\Services\SettingsService;
+use App\Support\Jalali;
 use Illuminate\Http\Request;
 class AppointmentController extends Controller
 {
@@ -56,6 +58,11 @@ class AppointmentController extends Controller
         }
         $appointment = $booking->book($data, $request->user()->id);
         AuditService::log('appointment.booked', $appointment);
+        if ($appointment->customer?->user) {
+            app(NotificationService::class)->notify($appointment->customer->user, 'appointment_created', 'نوبت شما ثبت شد',
+                Jalali::formatFa($appointment->appointment_date) . ' ساعت ' . substr((string) $appointment->start_time, 0, 5) . ' · ' . $appointment->doctor->user->full_name,
+                route('customer.appointments.show', $appointment), 'success');
+        }
         return redirect()->route('admin.appointments.show', $appointment)->with('success','نوبت با موفقیت ثبت شد.');
     }
     public function show(Appointment $appointment)
@@ -72,6 +79,11 @@ class AppointmentController extends Controller
         $data = $request->validate(['status' => ['required','in:pending,confirmed,cancelled,completed,no_show']]);
         $appointment->update($data);
         AuditService::log('appointment.status_updated', $appointment, 'وضعیت: '.$data['status']);
+        if ($appointment->customer?->user) {
+            app(NotificationService::class)->notify($appointment->customer->user, 'appointment_status_changed', 'وضعیت نوبت به‌روز شد',
+                'وضعیت جدید: ' . (Appointment::STATUS_LABELS[$data['status']] ?? $data['status']),
+                route('customer.appointments.show', $appointment));
+        }
         return redirect()->route('admin.appointments.show', $appointment)->with('success','وضعیت نوبت به‌روز شد.');
     }
 }

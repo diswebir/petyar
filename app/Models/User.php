@@ -2,6 +2,7 @@
 namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Foundation\Auth\User as Authenticatable;
@@ -16,6 +17,8 @@ class User extends Authenticatable
         return ['password'=>'hashed','is_active'=>'boolean','must_change_password'=>'boolean','last_login_at'=>'datetime'];
     }
     public function roles(): BelongsToMany { return $this->belongsToMany(Role::class,'user_role')->withPivot('assigned_at')->withTimestamps(); }
+    public function notifications(): HasMany { return $this->hasMany(\App\Modules\Core\Models\Notification::class)->latest(); }
+    public function unreadNotificationsCount(): int { return $this->notifications()->unread()->count(); }
     public function customer(): HasOne { return $this->hasOne(Customer::class); }
     public function doctor(): HasOne { return $this->hasOne(Doctor::class); }
     public function hasRole(string $slug): bool { return $this->roles->contains('slug',$slug); }

@@ -23,3 +23,13 @@
     RewriteCond %{REQUEST_FILENAME} !-f
     RewriteRule ^ index.php [L]
 </IfModule>
+# Petyar security headers (also set by SecurityHeadersMiddleware)
+<IfModule mod_headers.c>
+    Header set X-Content-Type-Options "nosniff"
+    Header set X-Frame-Options "DENY"
+    Header set Referrer-Policy "same-origin"
+</IfModule>
+Options -Indexes
+<FilesMatch "^\.env|\.lock$|installed\.lock$">
+    Require all denied
+</FilesMatch>

@@ -3,6 +3,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Doctor;
 use App\Models\User;
+use App\Modules\Core\Services\NotificationService;
 use App\Services\AuditService;
 use App\Support\Fa;
 use Illuminate\Http\Request;
@@ -36,6 +37,8 @@ class DoctorController extends Controller
             ]);
         });
         AuditService::log('doctor.created', $doctor);
+        app(NotificationService::class)->notify($doctor->user, 'account_created', 'حساب پزشک شما ساخته شد',
+            'با شماره موبایل ثبت‌شده وارد شوید؛ در اولین ورود رمز عبور باید تغییر کند.', null, 'success');
         return redirect()->route('admin.doctors.show', $doctor)->with('success','پزشک جدید ثبت شد.');
     }
     public function show(Doctor $doctor)

@@ -19,4 +19,5 @@
 @if($r->notes)<div><strong>یادداشت:</strong> {{ $r->notes }}</div>@endif</div>
 @empty<div class="empty">پرونده پزشکی‌ای ثبت نشده است.</div>@endforelse</div>
 <form method="POST" action="{{ route('admin.pets.destroy',$pet) }}" data-confirm="این حیوان بایگانی شود؟">@csrf @method('DELETE')<button class="btn danger small" type="submit">بایگانی حیوان</button></form>
+@include('pets.documents')
 @endsection

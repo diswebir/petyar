@@ -3,6 +3,7 @@ namespace App\Http\Controllers\Doctor;
 use App\Http\Controllers\Controller;
 use App\Models\Appointment;
 use App\Models\Doctor;
+use App\Modules\Core\Services\NotificationService;
 use App\Services\AuditService;
 use Illuminate\Http\Request;
 class AppointmentController extends Controller
@@ -39,6 +40,11 @@ class AppointmentController extends Controller
         }
         $appointment->update($data);
         AuditService::log('appointment.status_updated', $appointment, 'doctor: '.$data['status']);
+        if ($appointment->customer?->user) {
+            app(NotificationService::class)->notify($appointment->customer->user, 'appointment_status_changed', 'وضعیت نوبت به‌روز شد',
+                'وضعیت جدید: ' . (Appointment::STATUS_LABELS[$data['status']] ?? $data['status']),
+                route('customer.appointments.show', $appointment));
+        }
         return back()->with('success','وضعیت نوبت به‌روز شد.');
     }
 }

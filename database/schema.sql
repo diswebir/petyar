@@ -234,8 +234,20 @@ CREATE TABLE `customers` (
   CONSTRAINT `customers_created_by_foreign` FOREIGN KEY (`created_by`) REFERENCES `users` (`id`) ON DELETE SET NULL ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+CREATE TABLE `code_sequences` (
+  `id` bigint UNSIGNED NOT NULL AUTO_INCREMENT,
+  `prefix` varchar(20) NOT NULL,
+  `jalali_year` int NOT NULL DEFAULT 0,
+  `current_value` bigint UNSIGNED NOT NULL DEFAULT 0,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `code_sequences_prefix_year_unique` (`prefix`,`jalali_year`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 CREATE TABLE `pets` (
   `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `pet_code` varchar(30) DEFAULT NULL,
   `customer_id` bigint unsigned NOT NULL,
   `pet_type_id` bigint unsigned DEFAULT NULL,
   `name` varchar(100) NOT NULL,
@@ -249,6 +261,7 @@ CREATE TABLE `pets` (
   `updated_at` timestamp NULL DEFAULT NULL,
   `deleted_at` timestamp NULL DEFAULT NULL,
   PRIMARY KEY (`id`),
+  UNIQUE KEY `pets_pet_code_unique` (`pet_code`),
   KEY `pets_customer_id_index` (`customer_id`),
   KEY `pets_pet_type_id_foreign` (`pet_type_id`),
   CONSTRAINT `pets_customer_id_foreign` FOREIGN KEY (`customer_id`) REFERENCES `customers` (`id`) ON UPDATE CASCADE,
@@ -302,6 +315,45 @@ CREATE TABLE `medical_records` (
   CONSTRAINT `medical_records_pet_id_foreign` FOREIGN KEY (`pet_id`) REFERENCES `pets` (`id`) ON UPDATE CASCADE,
   CONSTRAINT `medical_records_doctor_id_foreign` FOREIGN KEY (`doctor_id`) REFERENCES `doctors` (`id`) ON UPDATE CASCADE,
   CONSTRAINT `medical_records_created_by_foreign` FOREIGN KEY (`created_by`) REFERENCES `users` (`id`) ON DELETE SET NULL ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE `uploaded_files` (
+  `id` bigint UNSIGNED NOT NULL AUTO_INCREMENT,
+  `uuid` char(36) NOT NULL,
+  `disk` varchar(30) NOT NULL DEFAULT 'private',
+  `relative_path` varchar(500) NOT NULL,
+  `original_name` varchar(255) NOT NULL,
+  `mime_type` varchar(100) NOT NULL,
+  `extension` varchar(16) NOT NULL,
+  `size_bytes` bigint UNSIGNED NOT NULL,
+  `checksum_sha256` char(64) NOT NULL,
+  `category` varchar(40) NOT NULL DEFAULT 'other',
+  `owner_type` varchar(80) DEFAULT NULL,
+  `owner_id` bigint UNSIGNED DEFAULT NULL,
+  `uploaded_by` bigint UNSIGNED DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
+  `deleted_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uploaded_files_uuid_unique` (`uuid`),
+  KEY `idx_files_owner` (`owner_type`,`owner_id`),
+  KEY `idx_files_category` (`category`),
+  KEY `uploaded_files_uploaded_by_foreign` (`uploaded_by`),
+  CONSTRAINT `uploaded_files_uploaded_by_foreign` FOREIGN KEY (`uploaded_by`) REFERENCES `users` (`id`) ON DELETE SET NULL ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE `notifications` (
+  `id` bigint UNSIGNED NOT NULL AUTO_INCREMENT,
+  `user_id` bigint UNSIGNED NOT NULL,
+  `type` varchar(60) NOT NULL,
+  `title` varchar(150) NOT NULL,
+  `body` varchar(500) DEFAULT NULL,
+  `action_url` varchar(255) DEFAULT NULL,
+  `severity` enum('info','success','warning','danger') NOT NULL DEFAULT 'info',
+  `read_at` datetime DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  KEY `idx_notif_user_read` (`user_id`,`read_at`,`created_at`),
+  CONSTRAINT `notifications_user_id_foreign` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 INSERT INTO `migrations` (`migration`,`batch`) VALUES

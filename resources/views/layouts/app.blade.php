@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>@yield('title','داشبورد') | {{ $clinicName ?? 'پتیار' }}</title>
-<link rel="stylesheet" href="{{ asset('assets/app.css') }}">
+@vite(['resources/css/app.css', 'resources/js/app.js'])
 <link rel="icon" href="data:,">
 <style>:root{--brand: {{ $brandColor ?? '#0f766e' }};}</style>
 </head>
@@ -44,6 +44,7 @@
     <div class="side-user">
       <div>{{ $user?->full_name }}</div>
       <div class="sub">{{ $user?->roles->first()?->name_fa ?? '' }} · {{ \App\Support\Fa::digits($user?->mobile ?? '') }}</div>
+      <a class="side-link" href="{{ route('notifications.index') }}">اعلان‌ها @if($user && method_exists($user, 'unreadNotificationsCount') && $user->unreadNotificationsCount() > 0)<span class="notif-dot">{{ \App\Support\Fa::digits($user->unreadNotificationsCount()) }}</span>@endif</a>
       <a class="side-link" href="{{ route('password.change') }}">تغییر رمز عبور</a>
       <form method="POST" action="{{ route('logout') }}" class="logout-form">@csrf
         <button class="btn secondary small" type="submit">خروج از حساب</button>
@@ -60,6 +61,5 @@
     @yield('content')
   </main>
 </div>
-<script src="{{ asset('assets/app.js') }}"></script>
 </body>
 </html>

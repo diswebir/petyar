@@ -5,6 +5,7 @@ use App\Models\Appointment;
 use App\Models\Doctor;
 use App\Models\MedicalRecord;
 use App\Models\Pet;
+use App\Modules\Core\Services\NotificationService;
 use App\Services\AuditService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -71,6 +72,12 @@ class MedicalRecordController extends Controller
             return $record;
         });
         AuditService::log('medical_record.created', $record);
+        $ownerUser = $pet->customer?->user;
+        if ($ownerUser) {
+            app(NotificationService::class)->notify($ownerUser, 'medical_record_created', 'پرونده پزشکی جدید ثبت شد',
+                'برای حیوان ' . $pet->name . ($record->diagnosis ? ' · تشخیص: ' . $record->diagnosis : ''),
+                route('customer.pets.show', $pet), 'success');
+        }
         return redirect()->route('doctor.medical.show', $record)->with('success','پرونده پزشکی ثبت شد و نوبت مرتبط انجام‌شده علامت خورد.');
     }
     public function show(MedicalRecord $medicalRecord)

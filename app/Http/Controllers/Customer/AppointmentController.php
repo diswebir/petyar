@@ -7,7 +7,9 @@ use App\Models\Doctor;
 use App\Models\Pet;
 use App\Services\AuditService;
 use App\Services\BookingService;
+use App\Modules\Core\Services\NotificationService;
 use App\Services\SettingsService;
+use App\Support\Jalali;
 use Illuminate\Http\Request;
 class AppointmentController extends Controller
 {
@@ -65,6 +67,11 @@ class AppointmentController extends Controller
         $data['status'] = 'pending';
         $appointment = $booking->book($data, auth()->id());
         AuditService::log('appointment.booked', $appointment);
+        if ($doctor->user) {
+            app(NotificationService::class)->notify($doctor->user, 'appointment_created', 'نوبت جدید ثبت شد',
+                $customer->full_name . ' · ' . Jalali::formatFa($appointment->appointment_date) . ' ساعت ' . substr((string) $appointment->start_time, 0, 5),
+                route('doctor.appointments.show', $appointment));
+        }
         return redirect()->route('customer.appointments.show', $appointment)->with('success','نوبت شما ثبت شد و در انتظار تأیید کلینیک است.');
     }
     public function show(Appointment $appointment)

@@ -4,6 +4,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Customer;
 use App\Models\Doctor;
 use App\Models\User;
+use App\Modules\Core\Services\NotificationService;
 use App\Services\AuditService;
 use App\Support\Fa;
 use Illuminate\Http\Request;
@@ -49,6 +50,8 @@ class CustomerController extends Controller
             ]);
         });
         AuditService::log('customer.created', $customer);
+        app(NotificationService::class)->notify($customer->user, 'account_created', 'حساب کاربری شما ساخته شد',
+            'با شماره موبایل ثبت‌شده وارد شوید؛ در اولین ورود رمز عبور باید تغییر کند.', null, 'success');
         return redirect()->route('admin.customers.show', $customer)->with('success','مشتری جدید ثبت شد.');
     }
     public function show(Customer $customer)

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>@yield('title', 'ورود') | {{ $clinicName ?? 'پتیار' }}</title>
-<link rel="stylesheet" href="{{ asset('assets/app.css') }}">
+@vite(['resources/css/app.css'])
 <link rel="icon" href="data:,">
 </head>
 <body>

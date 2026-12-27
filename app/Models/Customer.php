@@ -18,9 +18,6 @@ class Customer extends Model
     public function getFullNameAttribute(): string { return trim($this->first_name.' '.$this->last_name); }
     public static function nextCode(): string
     {
-        $year = now()->format('Y');
-        $count = static::withTrashed()->where('customer_code','like','CUS-'.$year.'-%')->count() + 1;
-        do { $code = sprintf('CUS-%s-%05d',$year,$count); $count++; } while (static::withTrashed()->where('customer_code',$code)->exists());
-        return $code;
+        return app(\App\Modules\Core\Services\SequenceCodeGenerator::class)->generate('CUS');
     }
-}
+

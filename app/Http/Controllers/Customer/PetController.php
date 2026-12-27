@@ -34,7 +34,7 @@ class PetController extends Controller
     public function show(Pet $pet)
     {
         $this->ownPet($pet);
-        $pet->load(['type']);
+        $pet->load(['type','files']);
         $records = $pet->medicalRecords()->with('doctor.user')->latest('recorded_at')->get();
         $appointments = $pet->appointments()->with('doctor.user')->latest('appointment_date')->latest('start_time')->take(15)->get();
         return view('customer.pets.show', compact('pet','records','appointments'));
