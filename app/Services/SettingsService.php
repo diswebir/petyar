@@ -1,0 +1,42 @@
+<?php
+namespace App\Services;
+use App\Models\Setting;
+use Illuminate\Support\Facades\Cache;
+class SettingsService
+{
+    public const DEFAULTS = [
+        'clinic_name' => 'کلینیک دامپزشکی پتیار',
+        'clinic_phone' => '',
+        'clinic_address' => '',
+        'brand_color' => '#0f766e',
+        'appointment_duration_minutes' => '30',
+        'booking_notice' => 'نوبت خود را انتخاب کنید؛ پس از تأیید کلینیک پیامک اطلاع‌رسانی ارسال می‌شود.',
+    ];
+    public function get(string $key, ?string $default = null): ?string
+    {
+        $all = $this->all();
+        return $all[$key] ?? $default ?? (self::DEFAULTS[$key] ?? null);
+    }
+    public function all(): array
+    {
+        return Cache::remember('petyar_settings', 3600, function () {
+            $rows = Setting::query()->pluck('value', 'key')->toArray();
+            return array_merge(self::DEFAULTS, array_filter($rows, fn($v) => $v !== null));
+        });
+    }
+    public function set(string $key, ?string $value, string $group = 'general', string $type = 'string'): void
+    {
+        Setting::updateOrCreate(['key' => $key], ['value' => $value, 'group' => $group, 'type' => $type]);
+        Cache::forget('petyar_settings');
+    }
+    public function setMany(array $values, string $group = 'general'): void
+    {
+        foreach ($values as $k => $v) $this->set($k, $v === null ? null : (string) $v, $group);
+        Cache::forget('petyar_settings');
+    }
+    public function durationMinutes(): int
+    {
+        $v = (int) ($this->get('appointment_duration_minutes') ?: 30);
+        return in_array($v, [10,15,20,30,45,60], true) ? $v : 30;
+    }
+}

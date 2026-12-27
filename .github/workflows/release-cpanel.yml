@@ -1,0 +1,113 @@
+name: Release — cPanel package
+
+# Automatic cPanel installer package on GitHub Releases.
+# Publishing happens when a version tag is pushed, e.g.:
+#   git tag v1.0.0 && git push origin v1.0.0
+# or manually via "Run workflow" with publish_release=true.
+
+on:
+  push:
+    tags:
+      - 'v*.*.*'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version to build (without leading v; empty = VERSION file)'
+        required: false
+        default: ''
+      publish_release:
+        description: 'Create/update the GitHub Release with the cPanel ZIP'
+        type: boolean
+        required: false
+        default: false
+
+permissions:
+  contents: write
+
+jobs:
+  test:
+    name: PHP tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Setup PHP 8.3
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: mbstring, xml, curl, zip, sqlite3, pdo_sqlite, bcmath, intl, gd, tokenizer, ctype, fileinfo, openssl
+      - name: Install dependencies
+        run: composer install --no-interaction --prefer-dist
+      - name: Prepare .env and compile views
+        run: |
+          cp .env.example .env
+          php artisan key:generate
+          php artisan view:cache
+      - name: Run tests
+        run: php artisan test
+
+  build-and-release:
+    name: Build cPanel ZIP and publish Release
+    needs: [test]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Setup PHP 8.3
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: mbstring, xml, curl, zip, sqlite3, pdo_sqlite, bcmath, intl, gd, tokenizer, ctype, fileinfo, openssl
+      - name: Determine version
+        id: ver
+        run: |
+          if [ "${{ github.ref_type }}" = "tag" ]; then
+            VERSION="${GITHUB_REF_NAME#v}"
+          elif [ -n "${{ inputs.version }}" ]; then
+            VERSION="${{ inputs.version }}"
+          else
+            VERSION=$(tr -d ' \r\n' < VERSION)
+          fi
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "tag=v$VERSION" >> "$GITHUB_OUTPUT"
+          echo "Building Petyar v$VERSION"
+      - name: Install production dependencies
+        run: composer install --no-interaction --prefer-dist --no-dev --optimize-autoloader
+      - name: Build cPanel ZIP
+        run: php scripts/build-cpanel-zip.php --version="${{ steps.ver.outputs.version }}"
+      - name: Verify package contents
+        run: |
+          ZIP="dist/Veterinary-Management-v${{ steps.ver.outputs.version }}-cPanel.zip"
+          test -s "$ZIP"
+          unzip -l "$ZIP" | grep -q "petyar_core/vendor/autoload.php"
+          unzip -l "$ZIP" | grep -q "public_html/install.php"
+          unzip -l "$ZIP" | grep -q "petyar_core/database/schema.sql"
+          if unzip -l "$ZIP" | grep -Eq "(^| )docs/|(^| )tests/|petyar_core/\.env$|\.git/"; then
+            echo "Forbidden paths found in package!"; exit 1
+          fi
+          ls -lh dist/
+          cat "$ZIP.sha256"
+      - name: Upload workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Veterinary-Management-v${{ steps.ver.outputs.version }}-cPanel
+          path: |
+            dist/Veterinary-Management-v${{ steps.ver.outputs.version }}-cPanel.zip
+            dist/Veterinary-Management-v${{ steps.ver.outputs.version }}-cPanel.zip.sha256
+          retention-days: 90
+      - name: Publish to GitHub Release
+        if: startsWith(github.ref, 'refs/tags/') || inputs.publish_release == true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.ver.outputs.tag }}
+          VERSION: ${{ steps.ver.outputs.version }}
+        run: |
+          ZIP="dist/Veterinary-Management-v${VERSION}-cPanel.zip"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "Release $TAG exists; uploading assets (clobber)."
+            gh release upload "$TAG" "$ZIP" "$ZIP.sha256" --clobber
+          else
+            echo "Creating release $TAG."
+            gh release create "$TAG" "$ZIP" "$ZIP.sha256" \
+              --title "Petyar $TAG — cPanel installer package" \
+              --generate-notes
+          fi
+          gh release view "$TAG" --json url --jq .url

@@ -5,11 +5,11 @@
 ## Project Information
 
 - **Project Name:** پتیار (Petyar) — سامانه جامع مدیریت کلینیک دامپزشکی و پت‌شاپ
-- **Current Version:** `0.1.0-plan` (نسخه هدف انتشار: `v1.0.0`)
-- **Last Updated:** `2026-12-15` (`1405/09/24`) — UTC
-- **Execution Mode:** `MODE = PLAN` (بسته برنامه‌ریزی تکمیل شده؛ منتظر تأیید کارفرما برای ورود به `MODE = IMPLEMENT`)
+- **Current Version:** `0.1.0` — MVP (نسخه هدف انتشار کامل: `v1.0.0`)
+- **Last Updated:** `2026-12-27` (`1405/10/06`) — UTC
+- **Execution Mode:** `MODE = IMPLEMENT` (دامنه MVP طبق دستور کارفرما در 2026-12-27؛ تکمیل فازهای کامل P04–P20 ادامه دارد)
 - **Architecture Status:** `PROPOSED` (معماری Modular Monolith با Laravel 12 / PHP 8.2+ / MySQL 8.0+ یا MariaDB 10.6+ InnoDB؛ ۱۲ تصمیم `ADR-001..ADR-012` در انتظار تأیید کارفرما)
-- **Git Branch:** `arena/391ac306-petyar`
+- **Git Branch:** `arena/6d670f3a-petyar`
 
 ## Current Progress
 
@@ -75,8 +75,12 @@
 
 ## Current Blockers
 
-1. **در انتظار تأیید کارفرما (`MODE = PLAN` Gate):** مطابق بخش ۳۸ `MASTER_PROMPT.md`، تا پیش از تأیید صریح کارفرما، تولید هرگونه کد اجرایی محصول ممنوع است.
-2. **مانع محیطی برای مرحله `IMPLEMENT` (`RSK-001` / `OQ-C13`):** در Sandbox فعلی فقط `Python 3.11.2`، `Node.js v22.22.3`، `npm` و `git` نصب هستند؛ ابزارهای `php`، `composer`، `mysql` و `sqlite3` نصب **نیستند**. اجرای واقعی `P04` تا `P20` (بیلد Laravel، اجرای Pest، تست هم‌زمانی MySQL InnoDB و تولید `vendor/` در ZIP) نیازمند محیط دارای PHP 8.2+، Composer و MySQL 8.0+ / MariaDB 10.6+ است.
+1. **محیط Sandbox فعلی PHP ندارد** (`php`/`composer`/`mysql` موجود نیستند و شبکه فقط GitHub/npm/PyPI را اجازه می‌دهد)؛ بنابراین اجرای تست‌ها و بیلد بسته روی **GitHub Actions** انجام می‌شود (`.github/workflows/ci.yml`) و نتیجه آن ملاک وضعیت تست‌هاست — هیچ تستی بدون مشاهده خروجی CI «گذشته» ثبت نمی‌شود.
+2. **نصب روی cPanel واقعی هنوز تست نشده** (`NOT_VERIFIED_ON_REAL_CPANEL`)؛ اسکیمای MySQL در CI روی MySQL 8 واقعی Import و Verify می‌شود.
+
+## MVP Implementation Status (2026-12-27)
+
+کد اجرایی MVP در مخزن ایجاد شده است (Laravel 12، ۲۱ جدول در `database/schema.sql`، سه پنل، رزرو ضدتداخل، پرونده پزشکی Append-Only، نصب‌کننده cPanel و Workflow انتشار Release). شمارنده‌های ۲۰۰ تسک برنامه (`P00`–`P20`) بدون بازبینی تک‌تک تسک‌ها تغییر نکرده‌اند؛ درصد رسمی پیشرفت همچنان از روی تسک‌های `COMPLETED` ثبت‌شده محاسبه می‌شود و وضعیت MVP در این بخش و `HANDOFF.md` گزارش شده است تا از ثبت جعلی پیشرفت جلوگیری شود.
 
 ## Recent Changes
 

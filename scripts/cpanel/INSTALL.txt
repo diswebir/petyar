@@ -1,0 +1,27 @@
+نصب پتیار روی cPanel (بدون SSH)
+================================
+
+محتویات بسته ZIP:
+  petyar_core/   <- هسته سامانه (خارج از public_html بماند)
+  public_html/   <- محتویات این پوشه باید داخل public_html هاست قرار گیرد
+  INSTALL.txt    <- همین راهنما
+
+گام‌های نصب:
+1) در cPanel بخش MySQL Databases یک پایگاه‌داده، کاربر و رمز بسازید و کاربر را روی پایگاه‌داده Full Privileges بدهید.
+2) فایل ZIP را در File Manager از مسیر Home (خارج از public_html) Extract کنید.
+3) پوشه petyar_core را در Home نگه دارید (مثلاً /home/USERNAME/petyar_core). آن را داخل public_html نگذارید.
+4) محتویات پوشه public_htmlِ داخل بسته را داخل public_html هاست کپی کنید (شامل index.php و install.php).
+5) در مرورگر به آدرس دامنه بروید؛ به‌صورت خودکار نصب‌کننده (install.php) نمایش داده می‌شود، یا مستقیم باز کنید:
+     https://YOUR-DOMAIN/install.php
+6) مراحل نصب‌کننده را کامل کنید: بررسی محیط ← دیتابیس ← نصب جداول ← حساب مدیر ← تنظیمات کلینیک ← فعال‌سازی.
+   پس از پایان، نصب‌کننده خودش را حذف می‌کند. اگر باقی ماند، دستی پاکش کنید.
+7) در cPanel بخش Cron Jobs، هر ۵ دقیقه این دستور را اضافه کنید (مسیر PHP هاست خود را جایگزین کنید):
+     /usr/local/bin/ea-php83 /home/USERNAME/petyar_core/artisan schedule:run
+8) SSL را از بخش SSL/TLS Status فعال کنید و وارد سامانه شوید:
+     https://YOUR-DOMAIN/
+   با شماره موبایل و رمز مدیر ساخته‌شده در نصب‌کننده وارد شوید.
+
+نکته‌ها:
+- پوشه‌های storage و bootstrap/cache در petyar_core باید قابل نوشتن باشند (معمولاً 775).
+- اگر صفحه سفید یا خطای 500 دیدید، APP_DEBUG را در petyar_core/.env موقتاً true کنید و storage/logs را ببینید.
+- فایل .env داخل petyar_core است و هرگز نباید در public_html قرار گیرد.

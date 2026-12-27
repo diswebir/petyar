@@ -1,0 +1,7 @@
+{
+    "private": true,
+    "name": "petyar",
+    "version": "0.1.0",
+    "description": "Frontend assets are pre-built plain CSS/JS in public/assets (no build step on cPanel).",
+    "scripts": {}
+}
