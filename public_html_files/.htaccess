@@ -1,0 +1,24 @@
+# Petyar - public_html rules (Apache / cPanel)
+Options -Indexes
+DirectoryIndex index.php
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    # Serve existing static files directly (assets/, branding/)
+    RewriteCond %{REQUEST_FILENAME} -f
+    RewriteCond %{REQUEST_FILENAME} !index\.php$
+    RewriteRule ^ - [L]
+    RewriteRule ^ index.php [L,QSA]
+</IfModule>
+
+# Fallback for hosts where mod_rewrite / AllowOverride rewriting is unavailable:
+# pretty URLs (e.g. /install) are handed to the front controller instead of a
+# bare server 404. NOTE: do NOT add php_flag directives here — they cause a
+# fatal 500 on hosts running PHP via FPM/CGI instead of mod_php.
+
+ErrorDocument 404 /index.php
+
+# Block sensitive files if they ever land in public_html
+<FilesMatch "(^\.env|.*\.sqlite|.*\.log|.*\.sql|config\.php$)">
+    Require all denied
+</FilesMatch>
