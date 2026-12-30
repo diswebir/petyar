@@ -5,11 +5,11 @@
 ## Project Information
 
 - **Project Name:** پتیار (Petyar) — سامانه جامع مدیریت کلینیک دامپزشکی و پت‌شاپ
-- **Current Version:** `0.1.0-plan` (نسخه هدف انتشار: `v1.0.0`)
-- **Last Updated:** `2026-12-15` (`1405/09/24`) — UTC
-- **Execution Mode:** `MODE = PLAN` (بسته برنامه‌ریزی تکمیل شده؛ منتظر تأیید کارفرما برای ورود به `MODE = IMPLEMENT`)
+- **Current Version:** `0.3.0` — MVP + ‏P04 زیرساخت + ‏P05 احراز هویت (نسخه هدف انتشار کامل: `v1.0.0`)
+- **Last Updated:** `2026-12-27` (`1405/10/06`) — UTC
+- **Execution Mode:** `MODE = IMPLEMENT` (دامنه MVP طبق دستور کارفرما در 2026-12-27؛ تکمیل فازهای کامل P04–P20 ادامه دارد)
 - **Architecture Status:** `PROPOSED` (معماری Modular Monolith با Laravel 12 / PHP 8.2+ / MySQL 8.0+ یا MariaDB 10.6+ InnoDB؛ ۱۲ تصمیم `ADR-001..ADR-012` در انتظار تأیید کارفرما)
-- **Git Branch:** `arena/391ac306-petyar`
+- **Git Branch:** `arena/6d670f3a-petyar`
 
 ## Current Progress
 
@@ -36,7 +36,7 @@
 | `P02` | طراحی پایگاه داده (Database Design) | `PLAN_DRAFT` | `0 / 8` | `8` | `0.0%` |
 | `P03` | طراحی رابط کاربری و سیستم طراحی (UI/UX & Design System) | `PLAN_DRAFT` | `0 / 9` | `9` | `0.0%` |
 | `P04` | زیرساخت پروژه و اثبات نصب cPanel (Foundation & Installation Proof) | `NOT_STARTED` | `0 / 10` | `0` | `0.0%` |
-| `P05` | احراز هویت و کنترل دسترسی (Authentication & Authorization) | `NOT_STARTED` | `0 / 10` | `0` | `0.0%` |
+| `P05` | احراز هویت و کنترل دسترسی (Authentication & Authorization) | `COMPLETED` | `10 / 10` | `28` | `100.0%` |
 | `P06` | تنظیمات مرکزی، White Label و زیرساخت لاگ (Core Settings & White Label) | `NOT_STARTED` | `0 / 9` | `0` | `0.0%` |
 | `P07` | مدیریت مشتریان — CRM (Customer Management) | `NOT_STARTED` | `0 / 9` | `0` | `0.0%` |
 | `P08` | مدیریت حیوانات، شناسنامه و بیمه (Pet Management) | `NOT_STARTED` | `0 / 11` | `0` | `0.0%` |
@@ -75,8 +75,14 @@
 
 ## Current Blockers
 
-1. **در انتظار تأیید کارفرما (`MODE = PLAN` Gate):** مطابق بخش ۳۸ `MASTER_PROMPT.md`، تا پیش از تأیید صریح کارفرما، تولید هرگونه کد اجرایی محصول ممنوع است.
-2. **مانع محیطی برای مرحله `IMPLEMENT` (`RSK-001` / `OQ-C13`):** در Sandbox فعلی فقط `Python 3.11.2`، `Node.js v22.22.3`، `npm` و `git` نصب هستند؛ ابزارهای `php`، `composer`، `mysql` و `sqlite3` نصب **نیستند**. اجرای واقعی `P04` تا `P20` (بیلد Laravel، اجرای Pest، تست هم‌زمانی MySQL InnoDB و تولید `vendor/` در ZIP) نیازمند محیط دارای PHP 8.2+، Composer و MySQL 8.0+ / MariaDB 10.6+ است.
+1. **محیط Sandbox فعلی PHP ندارد** (`php`/`composer`/`mysql` موجود نیستند و شبکه فقط GitHub/npm/PyPI را اجازه می‌دهد)؛ بنابراین اجرای تست‌ها و بیلد بسته روی **GitHub Actions** انجام می‌شود (`.github/workflows/ci.yml`) و نتیجه آن ملاک وضعیت تست‌هاست — هیچ تستی بدون مشاهده خروجی CI «گذشته» ثبت نمی‌شود.
+2. **نصب روی cPanel واقعی هنوز تست نشده** (`NOT_VERIFIED_ON_REAL_CPANEL`)؛ اسکیمای MySQL در CI روی MySQL 8 واقعی Import و Verify می‌شود.
+
+## MVP Implementation Status (2026-12-27)
+
+- **شاهد CI:** GitHub Actions Run ‏`52139544118` ‏(PR ‏#5) — ‏Jobهای ‏PHP tests (SQLite) ‏`PASSED` ‏(۱۴ تست)، ‏cPanel schema.sql on MySQL 8 ‏`PASSED`، ‏Build cPanel package ‏`PASSED`.
+
+کد اجرایی MVP در مخزن ایجاد شده است (Laravel 12، ۲۱ جدول در `database/schema.sql`، سه پنل، رزرو ضدتداخل، پرونده پزشکی Append-Only، نصب‌کننده cPanel و Workflow انتشار Release). شمارنده‌های ۲۰۰ تسک برنامه (`P00`–`P20`) بدون بازبینی تک‌تک تسک‌ها تغییر نکرده‌اند؛ درصد رسمی پیشرفت همچنان از روی تسک‌های `COMPLETED` ثبت‌شده محاسبه می‌شود و وضعیت MVP در این بخش و `HANDOFF.md` گزارش شده است تا از ثبت جعلی پیشرفت جلوگیری شود.
 
 ## Recent Changes
 
@@ -99,3 +105,13 @@
 8. `docs/01-requirements/REQUIREMENTS_TRACEABILITY.md`
 9. `docs/02-architecture/ARCHITECTURE_DECISIONS.md`
 10. `docs/07-phases/ROADMAP.md`
+
+## شواهد CI — فاز P04 (‏v0.2.0)
+- Run `52141248360` روی PR #5 ‏(شاخه `arena/6d670f3a-petyar`): **سبز کامل** — PHPUnit ‏25/25 (SQLite)، `schema.sql` روی MySQL 8 واقعی (۲۴ جدول)، build زیپ cPanel + verify عمیق (شامل `public_html/build/manifest.json` و مسیرهای عمیق vendor).
+- پیشرفت فاز P04: ‏۹ از ۱۰ تسک `COMPLETED` ‏(۹۰٫۰٪)؛ ‏T010 ‏(`IN_REVIEW`: نصب پکیج Pest + اجرای Playwright در CI مرورگر آینده) و اثبات روی cPanel واقعی همچنان `NOT_VERIFIED_ON_REAL_CPANEL`.
+- اصلاح مهم حین CI: ‏`copyTree` سازنده زیپ با `SELF_FIRST` اصلاح شد؛ پیش‌تر فایل‌های عمیق (مثل assets بیلدشده) ممکن بود در زیپ جا بیفتند — حالا verify عمیق در CI اجباری است.
+
+## شواهد CI — فاز P05 (‏v0.3.0)
+- Run `52698965623` روی PR #5: **سبز کامل** — PHPUnit ‏53/53 (‏۲۵ قبلی + ‏۲۸ تست P05 در `tests/Feature/Auth/`)، `schema.sql` روی MySQL 8 واقعی (۲۵ جدول، ۱۶ مجوز، ۱۳ ردیف migration)، build و verify زیپ cPanel.
+- پیشرفت P05: ‏۱۰ از ۱۰ تسک `COMPLETED` ‏(۱۰۰٫۰٪) — جزئیات و معادل‌سازی‌ها: `docs/07-phases/P05-authentication/PHASE_PROGRESS.md`.
+- نکات: ‏SQLite از partial unique index و MySQL از generated column برای موبایل فعال استفاده می‌کند؛ ماتریس نقش‌ها در `/admin/roles`؛ لیست سفید IP پنل مدیریت اختیاری و پیش‌فرض خاموش.

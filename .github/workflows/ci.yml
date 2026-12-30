@@ -1,0 +1,142 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: PHP tests (SQLite)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Setup PHP 8.3
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: mbstring, xml, curl, zip, sqlite3, pdo_sqlite, bcmath, intl, gd, tokenizer, ctype, fileinfo, openssl
+      - name: Install dependencies
+        run: composer install --no-interaction --prefer-dist
+      - name: Prepare .env
+        run: |
+          cp .env.example .env
+          php artisan key:generate
+      - name: Compile all Blade views
+        run: php artisan view:cache
+      - name: Run tests
+        id: tests
+        run: |
+          set +e
+          php artisan test --testdox 2>&1 | tee test-output.txt
+          ec=${PIPESTATUS[0]}
+          echo "exit_code=$ec" >> "$GITHUB_OUTPUT"
+          tail -c 12000 test-output.txt > test-output-tail.txt || true
+          exit $ec
+      - name: Comment test failures on PR
+        if: failure() && github.event_name == 'pull_request' && steps.tests.outputs.exit_code != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          {
+            echo "### ❌ PHPUnit failed (run ${{ github.run_id }})"
+            echo '```'
+            cat test-output-tail.txt 2>/dev/null || cat test-output.txt 2>/dev/null || echo '(no output captured)'
+            echo '```'
+          } > pr-comment.md
+          gh pr comment "$PR_NUMBER" --body-file pr-comment.md || true
+
+  schema-mysql:
+    name: cPanel schema.sql on MySQL 8
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: rootpass
+          MYSQL_DATABASE: petyar_test
+        ports: ['3306:3306']
+        options: >-
+          --health-cmd="mysqladmin ping -h localhost -uroot -prootpass"
+          --health-interval=10s --health-timeout=5s --health-retries=10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Setup PHP 8.3
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: pdo_mysql
+      - name: Import installer schema
+        run: |
+          for i in $(seq 1 30); do mysql -h127.0.0.1 -uroot -prootpass -e "SELECT 1" && break || sleep 2; done
+          mysql -h127.0.0.1 -uroot -prootpass petyar_test < database/schema.sql
+      - name: Verify schema
+        env:
+          DB_HOST: 127.0.0.1
+          DB_PORT: '3306'
+          DB_DATABASE: petyar_test
+          DB_USERNAME: root
+          DB_PASSWORD: rootpass
+        run: php scripts/verify-cpanel-schema.php
+
+  build-package:
+    name: Build cPanel package (smoke test)
+    needs: [test, schema-mysql]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Setup PHP 8.3
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: mbstring, xml, curl, zip, sqlite3, pdo_sqlite, bcmath, intl, gd, tokenizer, ctype, fileinfo, openssl
+      - name: Install production dependencies
+        run: composer install --no-interaction --prefer-dist --no-dev --optimize-autoloader
+      - name: Set up Node (frontend build)
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Build frontend assets (Vite/Tailwind)
+        run: |
+          npm ci
+          npm run build
+      - name: Build cPanel ZIP
+        run: php scripts/build-cpanel-zip.php
+      - name: Verify package contents
+        run: |
+          ZIP=$(ls dist/Veterinary-Management-v*-cPanel.zip | head -1)
+          echo "Package: $ZIP"
+          unzip -l "$ZIP" | grep -q "petyar_core/vendor/autoload.php"
+          unzip -l "$ZIP" | grep -q "public_html/install.php"
+          unzip -l "$ZIP" | grep -q "public_html/index.php"
+          unzip -l "$ZIP" | grep -q "petyar_core/database/schema.sql"
+          unzip -l "$ZIP" | grep -q "public_html/build/manifest.json"
+          unzip -l "$ZIP" | grep -q "petyar_core/vendor/laravel/framework/src/Illuminate/Foundation/Application.php"
+          unzip -l "$ZIP" | grep -q "public_html/fonts/Vazirmatn-Variable.woff2"
+          echo "Package build assets:"; unzip -l "$ZIP" | grep "build/" | head -5
+          if unzip -l "$ZIP" | grep -Eq "(^| )docs/|(^| )tests/|petyar_core/\.env$|\.git/"; then
+            echo "Forbidden paths found in package!"; unzip -l "$ZIP" | grep -E "docs/|tests/|\.env$"; exit 1
+          fi
+          ls -lh dist/
+      - name: Upload package artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: petyar-cpanel-package
+          path: |
+            dist/Veterinary-Management-v*-cPanel.zip
+            dist/Veterinary-Management-v*-cPanel.zip.sha256
+          retention-days: 30

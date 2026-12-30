@@ -1,0 +1,21 @@
+<?php
+use App\Http\Controllers\Doctor\AppointmentController as DoctorAppointmentController;
+use App\Http\Controllers\Doctor\CalendarController;
+use App\Http\Controllers\Doctor\CustomerController as DoctorCustomerController;
+use App\Http\Controllers\Doctor\DashboardController as DoctorDashboardController;
+use App\Http\Controllers\Doctor\MedicalRecordController as DoctorMedicalRecordController;
+use App\Http\Controllers\Doctor\ProfileController as DoctorProfileController;
+    Route::get('/dashboard', DoctorDashboardController::class)->name('dashboard');
+    Route::get('calendar', CalendarController::class)->name('calendar');
+    Route::get('appointments', [DoctorAppointmentController::class, 'index'])->name('appointments.index');
+    Route::get('appointments/{appointment}', [DoctorAppointmentController::class, 'show'])->name('appointments.show');
+    Route::put('appointments/{appointment}', [DoctorAppointmentController::class, 'update'])->name('appointments.update');
+    Route::get('customers', [DoctorCustomerController::class, 'index'])->name('customers.index');
+    Route::get('customers/{customer}', [DoctorCustomerController::class, 'show'])->name('customers.show');
+    Route::get('pets/{pet}', [DoctorCustomerController::class, 'showPet'])->name('pets.show');
+    Route::get('medical-records', [DoctorMedicalRecordController::class, 'index'])->name('medical.index');
+    Route::get('medical-records/create', [DoctorMedicalRecordController::class, 'create'])->name('medical.create');
+    Route::post('medical-records', [DoctorMedicalRecordController::class, 'store'])->name('medical.store');
+    Route::get('medical-records/{medicalRecord}', [DoctorMedicalRecordController::class, 'show'])->name('medical.show');
+    Route::get('profile', [DoctorProfileController::class, 'edit'])->name('profile.edit');
+    Route::put('profile', [DoctorProfileController::class, 'update'])->name('profile.update');

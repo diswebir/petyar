@@ -1,0 +1,15 @@
+# Petyar — public_html/.htaccess (cPanel / Apache / LiteSpeed)
+RewriteEngine On
+
+# Force HTTPS when a rewrite condition can detect it (optional, safe):
+# RewriteCond %{HTTPS} off
+# RewriteRule ^(.*)$ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteRule ^ index.php [L]
+
+# Never serve sensitive files even if they are accidentally placed here.
+<FilesMatch "(^\.env|\.sqlite$|composer\.(json|lock)$)">
+    Require all denied
+</FilesMatch>
