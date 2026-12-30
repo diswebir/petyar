@@ -22,6 +22,7 @@ use App\Http\Controllers\HomeController;
 use App\Http\Controllers\InstallerController;
 use App\Http\Controllers\MonitoringController;
 use App\Http\Controllers\ReportController;
+use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\PetController;
 use App\Http\Controllers\PetDocumentController;
 use App\Http\Controllers\ProfileController;
@@ -48,6 +49,9 @@ return static function (Router $router): void {
     // ------------------------------------------------------------------
     // Shared authenticated pages
     // ------------------------------------------------------------------
+    $router->get('/notifications', [NotificationController::class, 'index'], ['auth']);
+    $router->post('/notifications/read-all', [NotificationController::class, 'readAll'], ['auth']);
+    $router->post('/notifications/{id}/read', [NotificationController::class, 'read'], ['auth']);
     $router->get('/profile', [ProfileController::class, 'edit'], ['auth']);
     $router->post('/profile', [ProfileController::class, 'update'], ['auth']);
 

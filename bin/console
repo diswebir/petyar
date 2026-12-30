@@ -40,12 +40,13 @@ try {
         case 'cron:run':
             $result = (new \App\Services\CronService($app))->run();
             $out(sprintf(
-                'cron:run completed — expired=%d, no_show=%d, backup=%s, pruned=%d, sessions=%d',
+                'cron:run completed — expired=%d, no_show=%d, backup=%s, pruned=%d, sessions=%d, reminders=%d',
                 $result['expired'],
                 $result['no_show'],
                 ($result['backup'] ?? '') !== '' ? (string) $result['backup'] : 'skipped',
                 $result['pruned'],
-                $result['sessions']
+                $result['sessions'],
+                $result['reminders'] ?? 0
             ));
             exit(0);
 

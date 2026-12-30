@@ -94,6 +94,13 @@ if ($isAdmin) {
                 <div class="topbar__title"><?= e(page_title() !== '' ? page_title() : 'داشبورد') ?></div>
                 <div class="topbar__crumbs"><?= e(jdate_long(local_today())) ?> · <?= fa_num(local_time()) ?></div>
             </div>
+            <?php $unreadNotifications = unread_notifications_count(); ?>
+            <a class="bell" href="<?= e(url('/notifications')) ?>" title="اعلان‌ها" aria-label="اعلان‌ها (<?= fa_num($unreadNotifications) ?> خوانده‌نشده)">
+                <?= icon('bell', 'icon icon--sm') ?>
+                <?php if ($unreadNotifications > 0): ?>
+                    <span class="bell__badge"><?= fa_num($unreadNotifications) ?></span>
+                <?php endif; ?>
+            </a>
             <div class="userchip">
                 <div class="avatar"><?= e($initial) ?></div>
                 <div class="userchip__meta">

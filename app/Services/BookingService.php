@@ -327,6 +327,8 @@ final class BookingService
             /** @var array<string,mixed> $created */
             $created = $db->first('SELECT * FROM appointments WHERE id = ?', [$id]);
 
+            $this->notifyCreated(new NotificationService($db), $created, $customer, $doctor);
+
             return $created;
         });
     }
@@ -409,7 +411,91 @@ final class BookingService
         /** @var array<string,mixed> $updated */
         $updated = $this->db->first('SELECT * FROM appointments WHERE id = ?', [$appointmentId]);
 
+        if ($fromStatus !== $toStatus) {
+            $this->notifyStatusChanged(new NotificationService($this->db), $updated, $toStatus);
+        }
+
         return $updated;
+    }
+
+    /**
+     * @param array<string,mixed> $appointment
+     * @param array<string,mixed> $customer
+     * @param array<string,mixed> $doctor
+     */
+    private function notifyCreated(NotificationService $notifier, array $appointment, array $customer, array $doctor): void
+    {
+        $id = (int) $appointment['id'];
+        $when = jdate((string) $appointment['appointment_date']) . ' ساعت ' . substr((string) $appointment['start_time'], 0, 5);
+        $who = $appointment['appointment_code'] . ' — ' . $customer['full_name'] . ' / ' . $doctor['full_name'];
+        $body = $when . '\n' . $who;
+        $dedupe = 'appt:' . $id . ':created';
+
+        $notifier->notifyRoles(
+            ['admin'],
+            'appointment.created',
+            'نوبت جدید ثبت شد',
+            $body,
+            '/admin/appointments/' . $id,
+            $dedupe
+        );
+
+        $notifier->notifyDoctor(
+            (int) $doctor['id'],
+            'appointment.created',
+            'نوبت جدید برای شما',
+            $body,
+            '/doctor/appointments/' . $id,
+            $dedupe
+        );
+
+        $notifier->notifyCustomer(
+            (int) $customer['id'],
+            'appointment.created',
+            $appointment['status'] === 'pending' ? 'درخواست نوبت ثبت شد' : 'نوبت شما ثبت شد',
+            $body,
+            '/customer/appointments/' . $id,
+            $dedupe
+        );
+    }
+
+    /** @param array<string,mixed> $appointment */
+    private function notifyStatusChanged(NotificationService $notifier, array $appointment, string $toStatus): void
+    {
+        $id = (int) $appointment['id'];
+        $label = appointment_status_label($toStatus);
+        $body = $appointment['appointment_code'] . ' — ' . jdate((string) $appointment['appointment_date'])
+            . ' ساعت ' . substr((string) $appointment['start_time'], 0, 5);
+        $dedupe = 'appt:' . $id . ':' . $toStatus;
+
+        $notifier->notifyCustomer(
+            (int) $appointment['customer_id'],
+            'appointment.status',
+            'وضعیت نوبت: ' . $label,
+            $body,
+            '/customer/appointments/' . $id,
+            $dedupe
+        );
+
+        $notifier->notifyDoctor(
+            (int) $appointment['doctor_id'],
+            'appointment.status',
+            'نوبت ' . $appointment['appointment_code'] . ': ' . $label,
+            $body,
+            '/doctor/appointments/' . $id,
+            $dedupe
+        );
+
+        if (in_array($toStatus, ['cancelled', 'rejected', 'no_show'], true)) {
+            $notifier->notifyRoles(
+                ['admin'],
+                'appointment.status',
+                'نوبت ' . $appointment['appointment_code'] . ': ' . $label,
+                $body,
+                '/admin/appointments/' . $id,
+                $dedupe
+            );
+        }
     }
 
     public function expirePendingFor(int $doctorId, string $date): int

@@ -29,6 +29,7 @@ final class CronService
             'backup' => $this->createDailyBackupIfDue(),
             'pruned' => $this->pruneOldBackups(),
             'sessions' => $this->pruneSessions(),
+            'reminders' => (new NotificationService($this->app->db()))->sendReminders(),
         ];
 
         $this->app->logger()->info('cron:run', $result);

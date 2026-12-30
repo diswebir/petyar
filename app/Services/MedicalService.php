@@ -122,6 +122,15 @@ final class MedicalService
             /** @var array<string,mixed> $visit */
             $visit = $db->first('SELECT * FROM visits WHERE id = ?', [$visitId]);
 
+            (new NotificationService($db))->notifyCustomer(
+                (int) $appointment['customer_id'],
+                'visit.recorded',
+                'پرونده ویزیت ثبت شد',
+                'ویزیت ' . jdate((string) $appointment['appointment_date']) . ' ثبت شد؛ می‌توانید نتیجه را در پرونده حیوان ببینید.',
+                '/customer/visits/' . $visitId,
+                'visit:' . $visitId
+            );
+
             return $visit;
         });
     }
