@@ -3,6 +3,15 @@ namespace App\Providers;
 use App\Modules\Core\Services\NotificationService;
 use App\Modules\Core\Services\PrivateStorageService;
 use App\Modules\Auth\Services\AuthService;
+use App\Modules\Core\Services\CronHealthService;
+use App\Modules\Monitoring\Services\ActivityLogger;
+use App\Modules\Monitoring\Services\AuditLogger;
+use App\Modules\Monitoring\Services\SensitiveDataSanitizer;
+use App\Modules\Settings\Services\BrandingAssetService;
+use App\Modules\Settings\Services\ContrastCalculator;
+use App\Modules\Settings\Services\SettingsRepository;
+use App\Modules\Settings\Services\WhiteLabelService;
+use App\Modules\Settings\View\Composers\BrandingViewComposer;
 use App\Modules\Auth\Services\IpWhitelistService;
 use App\Modules\Auth\Services\LoginThrottleService;
 use App\Modules\Auth\Services\PermissionService;
@@ -20,5 +29,18 @@ class ModuleServiceProvider extends ServiceProvider
         $this->app->singleton(PermissionService::class);
         $this->app->singleton(IpWhitelistService::class);
         $this->app->singleton(AuthService::class);
+        $this->app->singleton(SensitiveDataSanitizer::class);
+        $this->app->singleton(ActivityLogger::class);
+        $this->app->singleton(AuditLogger::class);
+        $this->app->singleton(SettingsRepository::class);
+        $this->app->singleton(ContrastCalculator::class);
+        $this->app->singleton(WhiteLabelService::class);
+        $this->app->singleton(BrandingAssetService::class);
+        $this->app->singleton(CronHealthService::class);
+    }
+
+    public function boot(): void
+    {
+        \Illuminate\Support\Facades\View::composer('layouts.*', BrandingViewComposer::class);
     }
 }

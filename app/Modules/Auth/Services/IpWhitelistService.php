@@ -1,15 +1,24 @@
 <?php
 namespace App\Modules\Auth\Services;
+use App\Modules\Settings\Services\SettingsRepository;
 use App\Services\SettingsService;
 /** Optional admin IP whitelist (exact IPs and CIDR, IPv4 + IPv6). Disabled by default. */
 class IpWhitelistService
 {
     public function enabled(): bool
     {
-        $setting = null;
-        try { $setting = app(SettingsService::class)->get('admin_ip_whitelist_enabled'); } catch (\Throwable $e) {}
-        if ($setting !== null && $setting !== '') {
-            return in_array(mb_strtolower(trim($setting)), ['1', 'true', 'yes', 'on'], true);
+        try {
+            $value = app(SettingsRepository::class)->get('security.admin_ip_whitelist_enabled');
+            if (is_bool($value)) return $value;
+            if ($value !== null) return (bool) $value;
+        } catch (\Throwable $e) {
+        }
+        try {
+            $setting = app(SettingsService::class)->get('admin_ip_whitelist_enabled');
+            if ($setting !== null && $setting !== '') {
+                return in_array(mb_strtolower(trim($setting)), ['1', 'true', 'yes', 'on'], true);
+            }
+        } catch (\Throwable $e) {
         }
         return (bool) config('petyar.admin_ip_whitelist_enabled', false);
     }
@@ -17,10 +26,18 @@ class IpWhitelistService
     /** @return string[] */
     public function rules(): array
     {
-        $raw = null;
-        try { $raw = app(SettingsService::class)->get('admin_ip_whitelist'); } catch (\Throwable $e) {}
-        if ($raw !== null && trim($raw) !== '') {
-            return array_values(array_filter(array_map('trim', preg_split('/[\s,]+/', $raw) ?: [])));
+        try {
+            $value = app(SettingsRepository::class)->get('security.admin_ip_whitelist');
+            if (is_array($value)) return array_values(array_filter(array_map('trim', $value)));
+            if (is_string($value) && $value !== '') return array_values(array_filter(array_map('trim', explode(',', $value))));
+        } catch (\Throwable $e) {
+        }
+        try {
+            $raw = app(SettingsService::class)->get('admin_ip_whitelist');
+            if ($raw !== null && trim($raw) !== '') {
+                return array_values(array_filter(array_map('trim', preg_split('/[\s,]+/', $raw) ?: [])));
+            }
+        } catch (\Throwable $e) {
         }
         return (array) config('petyar.admin_ip_whitelist', []);
     }
@@ -30,7 +47,7 @@ class IpWhitelistService
         if (!$this->enabled()) return true;
         if (!$ip) return false;
         foreach ($this->rules() as $rule) {
-            if ($this->matches($ip, trim($rule))) return true;
+            if ($this->matches($ip, trim((string) $rule))) return true;
         }
         return false;
     }

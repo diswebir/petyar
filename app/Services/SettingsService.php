@@ -28,8 +28,23 @@ class SettingsService
     }
     public function set(string $key, ?string $value, string $group = 'general', string $type = 'string'): void
     {
+        // Catalog keys are written through the typed repository so canonical + legacy rows stay in sync.
+        $entry = \App\Modules\Settings\Services\SettingsSchema::entry($key);
+        if ($entry !== null) {
+            $typed = match ($entry['type']) {
+                'boolean' => $value !== null && in_array(mb_strtolower((string) $value), ['1', 'true', 'on', 'yes'], true),
+                'integer' => $value === null ? null : (int) $value,
+                'json' => ($entry['csv_list'] ?? false)
+                    ? array_values(array_filter(array_map('trim', explode(',', (string) ($value ?? '')))))
+                    : $value,
+                default => $value,
+            };
+            app(\App\Modules\Settings\Services\SettingsRepository::class)->set($key, $typed, null, audit: false);
+            return;
+        }
         Setting::updateOrCreate(['key' => $key], ['value' => $value, 'group' => $group, 'type' => $type]);
         Cache::forget('petyar_settings');
+        Cache::forget('petyar:settings:rows');
     }
     public function setMany(array $values, string $group = 'general'): void
     {

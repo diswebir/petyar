@@ -37,6 +37,7 @@ class AuthService
         $seconds = $this->throttle->secondsUntilUnlock($identifier, $ip);
         if ($seconds > 0) {
             $this->throttle->record($identifier, $ip, false, $user?->id);
+            AuditService::log('auth.login_locked', null, 'شناسه: ' . $identifier);
             return ['status' => 'locked', 'user' => null, 'seconds' => $seconds];
         }
 

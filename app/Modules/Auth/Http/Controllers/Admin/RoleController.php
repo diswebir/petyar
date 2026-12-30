@@ -33,6 +33,7 @@ class RoleController extends Controller
             'is_system' => false,
         ]);
         $role->permissions()->sync($data['permissions'] ?? []);
+        try { app(\App\Modules\Monitoring\Services\AuditLogger::class)->log('permission_changed', 'Role', $role->id, ['permissions' => []], ['permissions' => $role->fresh()->permissions->pluck('slug')->all()]); } catch (\Throwable $ignored) {}
         $permissions->forgetRole($role->id);
         AuditService::log('role.created', $role, $role->slug);
         return redirect()->route('admin.roles.index')->with('success', 'نقش جدید ساخته شد.');
@@ -51,7 +52,10 @@ class RoleController extends Controller
             $lockedIds = Permission::whereIn('slug', self::ADMIN_LOCKED)->pluck('id')->all();
             $ids = array_values(array_unique(array_merge($ids, $lockedIds)));
         }
+        $oldSlugs = $role->permissions->pluck('slug')->all();
         $role->permissions()->sync($ids);
+        $newSlugs = $role->fresh()->permissions->pluck('slug')->all();
+        try { app(\App\Modules\Monitoring\Services\AuditLogger::class)->log('permission_changed', 'Role', $role->id, ['permissions' => $oldSlugs], ['permissions' => $newSlugs]); } catch (\Throwable $ignored) {}
         $permissions->forgetRole($role->id);
         AuditService::log('role.permissions_updated', $role, $role->slug);
         return back()->with('success', 'نقش «' . $role->name_fa . '» به‌روزرسانی شد.');

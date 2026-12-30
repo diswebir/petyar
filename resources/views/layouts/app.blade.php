@@ -6,13 +6,14 @@
 <title>@yield('title','داشبورد') | {{ $clinicName ?? 'پتیار' }}</title>
 @vite(['resources/css/app.css', 'resources/js/app.js'])
 <link rel="icon" href="data:,">
-<style>:root{--brand: {{ $brandColor ?? '#0f766e' }};}</style>
+<style>:root{--brand: {{ $brandColor ?? '#0f766e' }};@foreach($brandVars ?? [] as $bk => $bv) {{ $bk }}: {{ $bv }}; @endforeach}</style>
+@if(!empty($whiteLabel['favicon_path']))<link rel="icon" href="{{ asset($whiteLabel['favicon_path']) }}">@endif
 </head>
 <body>
 <div class="layout">
   <aside class="sidebar" id="sidebar">
     <div class="brand-box">
-      <div class="logo">🐾 {{ $clinicName ?? 'پتیار' }}</div>
+      <div class="logo">@if(!empty($whiteLabel['logo_path']))<img src="{{ asset($whiteLabel['logo_path']) }}" alt="" style="height:30px;vertical-align:middle;border-radius:6px"> @else🐾 @endif{{ $clinicName ?? 'پتیار' }}</div>
       <div class="sub">سامانه مدیریت کلینیک دامپزشکی</div>
     </div>
     @php($user = auth()->user())
