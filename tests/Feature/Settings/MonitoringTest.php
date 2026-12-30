@@ -74,7 +74,7 @@ class MonitoringTest extends TestCase
     public function test_activity_logger_falls_back_without_throwing_when_db_row_fails(): void
     {
         // Force AuditLogger failure path by dropping audit_logs: must return null, not throw.
-        \\Illuminate\\Support\\Facades\\Schema::drop('audit_logs');
+        \Illuminate\Support\Facades\Schema::drop('audit_logs');
         $result = app(AuditLogger::class)->log('updated', 'Pet', 1, ['a' => 1], ['a' => 2]);
         $this->assertNull($result);
     }
@@ -106,7 +106,7 @@ class MonitoringTest extends TestCase
             if (str_contains((string) $event->command, 'petyar:cron-heartbeat')) { $found = true; break; }
         }
         $this->assertTrue($found, 'جدول زمانی scheduler باید heartbeat را داشته باشد');
-        $health = app(\\App\\Modules\\Core\\Services\\CronHealthService::class);
+        $health = app(\App\Modules\Core\Services\CronHealthService::class);
         $this->assertTrue($health->isHealthy());
         $this->assertNotNull($health->lastBeatAt());
     }

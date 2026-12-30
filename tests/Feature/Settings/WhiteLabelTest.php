@@ -60,7 +60,7 @@ class WhiteLabelTest extends TestCase
     }
     public function test_white_label_falls_back_to_defaults_before_settings_table_exists(): void
     {
-        \\Illuminate\\Support\\Facades\\Cache::flush();
+        \Illuminate\Support\Facades\Cache::flush();
         Schema::rename('settings', 'settings_bak');
         try {
             $values = app(WhiteLabelService::class)->values();
@@ -68,7 +68,7 @@ class WhiteLabelTest extends TestCase
             $this->assertSame('پتیار', $values['brand_name']);
         } finally {
             Schema::rename('settings_bak', 'settings');
-            \\Illuminate\\Support\\Facades\\Cache::flush();
+            \Illuminate\Support\Facades\Cache::flush();
         }
     }
     public function test_clinic_brand_name_appears_on_login_page(): void
