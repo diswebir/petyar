@@ -1,7 +1,7 @@
 # نتایج تست (Test Results)
 
 **آخرین اجرا:** `2026-12-27` (`1405/10/06`) — UTC
-**نسخه:** `0.2.1-mvp`
+**نسخه:** `0.2.2-mvp`
 **محیط:** PHP `8.3.33` (PHP-WASM) + SQLite، بدون `intl`، بدون MySQL/Composer/PHPUnit
 
 ## خلاصه
@@ -9,11 +9,11 @@
 | شاخص | مقدار |
 |---|---|
 | فایل‌های تست | `tests/Unit/JalaliTest.php`, `tests/Feature/{AuthTest,BookingTest,CronTest,DemoSeederTest,PanelSmokeTest}.php` |
-| تعداد تست | `44` |
-| Passed | `44` |
+| تعداد تست | `45` |
+| Passed | `45` |
 | Failed | `0` |
-| Assertions | `269` |
-| زمان اجرا | ≈ `10.7s` |
+| Assertions | `270` |
+| زمان اجرا | ≈ `9.6s` (SQLite) · `≈ 60s` (MySQL در CI) |
 
 ## دستور اجرا
 
@@ -36,10 +36,11 @@ node /tmp/wp/seq.cjs ""           # در سندباکس بدون PHP بومی (P
 
 | تست | وضعیت | دلیل |
 |---|---|---|
-| هم‌زمانی رزرو روی MySQL/InnoDB | `NOT_RUN` | MySQL واقعی در محیط نیست |
-| نصب روی هاست واقعی cPanel (`TEST-INSTALL-001`) | `NOT_VERIFIED` | هاست هدف تأمین نشده |
+| هم‌زمانی رزرو روی MySQL/InnoDB | `PASSED` (CI) | job `MySQL 8 (PHP 8.3)` — دو پردازه موازی روی یک بازه، دقیقاً یک نوبت ثبت می‌شود |
+| کل تست‌ها روی MySQL 8 واقعی | `PASSED` (CI) | `gh run` سبز؛ اجرای اجباری تست هم‌زمانی با grep در workflow تضمین شده |
+| نصب روی هاست واقعی cPanel (`TEST-INSTALL-001`) | `NOT_VERIFIED` | هاست هدف تأمین نشده (نصب روی MySQL در CI با مهاجرت واقعی تست شده) |
 | Cron واقعی cPanel | `NOT_RUN` | بدون هاست |
-| بازیابی کامل پشتیبان روی MySQL | `NOT_RUN` | بدون MySQL |
+| بازیابی کامل پشتیبان | `NOT_RUN` | فقط ساخت پشتیبان تست شده، بازیابی دستی است |
 | مرورگر واقعی / Responsive / A11y | `NOT_RUN` | بدون مرورگر در محیط عامل |
 
 > هر ادعای تکمیل در مستندات فازها (`docs/07-phases/`) تا زمانی که با اجرای واقعی پشتیبانی نشود، معتبر نیست.
