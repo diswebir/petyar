@@ -5,7 +5,7 @@
 ## Project Information
 
 - **Project Name:** پتیار (Petyar) — سامانه جامع مدیریت کلینیک دامپزشکی و پت‌شاپ
-- **Current Version:** `0.2.0` — MVP ‏`v0.1.0` + فاز P04 زیرساخت (نسخه هدف انتشار کامل: `v1.0.0`)
+- **Current Version:** `0.3.0` — MVP + ‏P04 زیرساخت + ‏P05 احراز هویت (نسخه هدف انتشار کامل: `v1.0.0`)
 - **Last Updated:** `2026-12-27` (`1405/10/06`) — UTC
 - **Execution Mode:** `MODE = IMPLEMENT` (دامنه MVP طبق دستور کارفرما در 2026-12-27؛ تکمیل فازهای کامل P04–P20 ادامه دارد)
 - **Architecture Status:** `PROPOSED` (معماری Modular Monolith با Laravel 12 / PHP 8.2+ / MySQL 8.0+ یا MariaDB 10.6+ InnoDB؛ ۱۲ تصمیم `ADR-001..ADR-012` در انتظار تأیید کارفرما)
@@ -36,7 +36,7 @@
 | `P02` | طراحی پایگاه داده (Database Design) | `PLAN_DRAFT` | `0 / 8` | `8` | `0.0%` |
 | `P03` | طراحی رابط کاربری و سیستم طراحی (UI/UX & Design System) | `PLAN_DRAFT` | `0 / 9` | `9` | `0.0%` |
 | `P04` | زیرساخت پروژه و اثبات نصب cPanel (Foundation & Installation Proof) | `NOT_STARTED` | `0 / 10` | `0` | `0.0%` |
-| `P05` | احراز هویت و کنترل دسترسی (Authentication & Authorization) | `NOT_STARTED` | `0 / 10` | `0` | `0.0%` |
+| `P05` | احراز هویت و کنترل دسترسی (Authentication & Authorization) | `COMPLETED` | `10 / 10` | `28` | `100.0%` |
 | `P06` | تنظیمات مرکزی، White Label و زیرساخت لاگ (Core Settings & White Label) | `NOT_STARTED` | `0 / 9` | `0` | `0.0%` |
 | `P07` | مدیریت مشتریان — CRM (Customer Management) | `NOT_STARTED` | `0 / 9` | `0` | `0.0%` |
 | `P08` | مدیریت حیوانات، شناسنامه و بیمه (Pet Management) | `NOT_STARTED` | `0 / 11` | `0` | `0.0%` |
@@ -110,3 +110,8 @@
 - Run `52141248360` روی PR #5 ‏(شاخه `arena/6d670f3a-petyar`): **سبز کامل** — PHPUnit ‏25/25 (SQLite)، `schema.sql` روی MySQL 8 واقعی (۲۴ جدول)، build زیپ cPanel + verify عمیق (شامل `public_html/build/manifest.json` و مسیرهای عمیق vendor).
 - پیشرفت فاز P04: ‏۹ از ۱۰ تسک `COMPLETED` ‏(۹۰٫۰٪)؛ ‏T010 ‏(`IN_REVIEW`: نصب پکیج Pest + اجرای Playwright در CI مرورگر آینده) و اثبات روی cPanel واقعی همچنان `NOT_VERIFIED_ON_REAL_CPANEL`.
 - اصلاح مهم حین CI: ‏`copyTree` سازنده زیپ با `SELF_FIRST` اصلاح شد؛ پیش‌تر فایل‌های عمیق (مثل assets بیلدشده) ممکن بود در زیپ جا بیفتند — حالا verify عمیق در CI اجباری است.
+
+## شواهد CI — فاز P05 (‏v0.3.0)
+- Run `52698965623` روی PR #5: **سبز کامل** — PHPUnit ‏53/53 (‏۲۵ قبلی + ‏۲۸ تست P05 در `tests/Feature/Auth/`)، `schema.sql` روی MySQL 8 واقعی (۲۵ جدول، ۱۶ مجوز، ۱۳ ردیف migration)، build و verify زیپ cPanel.
+- پیشرفت P05: ‏۱۰ از ۱۰ تسک `COMPLETED` ‏(۱۰۰٫۰٪) — جزئیات و معادل‌سازی‌ها: `docs/07-phases/P05-authentication/PHASE_PROGRESS.md`.
+- نکات: ‏SQLite از partial unique index و MySQL از generated column برای موبایل فعال استفاده می‌کند؛ ماتریس نقش‌ها در `/admin/roles`؛ لیست سفید IP پنل مدیریت اختیاری و پیش‌فرض خاموش.

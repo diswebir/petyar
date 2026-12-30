@@ -1,7 +1,7 @@
 # Agent Handoff
 
 **تاریخ:** `2026-12-27` (`1405/10/06`) — ‏UTC
-**شاخه گیت:** `arena/6d670f3a-petyar` | **حالت اجرایی:** `MODE = IMPLEMENT` (MVP) | **نسخه:** `0.2.0`
+**شاخه گیت:** `arena/6d670f3a-petyar` | **حالت اجرایی:** `MODE = IMPLEMENT` (MVP) | **نسخه:** `0.3.0`
 
 ## Last Completed Work
 
@@ -65,3 +65,12 @@
 - فرانت Vite/Tailwind/Alpine: کامپوننت‌های Blade (۲۳+icon) و ۴ layout؛ build در CI و Release قبل از بسته‌بندی اجرا می‌شود.
 - اعلان رویدادها (booking/status/medical/account) و مدارک خصوصی حیوان در هر سه پنل فعال است.
 - شواهد: CI run ‏`52141248360` سبز (۲۵ تست، MySQL 8، زیپ verify عمیق). گام بعدی کاربر: مرور و merge ‏PR #5، سپس تگ انتشار (‏`v*.*.*`) برای Release خودکار؛ تست نصب روی cPanel واقعی هنوز انجام نشده است.
+
+## به‌روزرسانی P05 — ‏`v0.3.0` (‏2026-12-27)
+- فاز **P05 Authentication & Authorization** کامل شد (۱۰/۱۰ تسک، ۱۰۰٫۰٪؛ `docs/07-phases/P05-authentication/PHASE_PROGRESS.md`).
+- ماژول `app/Modules/Auth/`: ‏`AuthService`، ‏`LoginThrottleService` (جدول `login_attempts`، قفل ۵ تلاش/۱۵ دقیقه)، ‏`PermissionService` ‏(Default-Deny + کش `rbac:role:{id}`)، ‏`IpWhitelistService` ‏(CIDR ‏IPv4/IPv6، پیش‌فرض خاموش).
+- میدلورها: `EnsureUserIsActive` ‏(اخراج فوری + حذف نشست‌ها)، `EnsurePasswordChanged` ‏(صفحه `/account/security`؛ `/change-password` alias آن است)، بازنشانی رمز مدیر در `POST /admin/users/{user}/reset-password` ‏(۱۲+ کاراکتر).
+- UI مدیریت نقش‌ها (`ADM-20`) در `/admin/roles`: ماتریس مجوز، قفل `roles.*` برای admin، منع حذف نقش سیستمی/دارای کاربر. مجوزها: ۱۶ عدد (`roles.view/edit/configure` افزوده شد).
+- Routeها سه فایل شدند (`routes/admin|doctor|customer.php`) با `auth+role(+admin-ip)`؛ ‏`RouteAuthorizationTest` روی کل Routeها.
+- موبایل کاربر بایگانی‌شده قابل ثبت مجدد است (SQLite: partial index؛ MySQL: ستون generated ‏`active_mobile` در `schema.sql`).
+- شواهد: CI run ‏`52698965623` سبز (۵۳ تست). گام بعدی: مرور/merge ‏PR #5 توسط کاربر، سپس تگ انتشار؛ فاز بعدی نقشه راه P06 (تنظیمات) آماده شروع است.
