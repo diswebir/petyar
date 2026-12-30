@@ -28,7 +28,7 @@ class SettingsAdminTest extends TestCase
     {
         $this->actingAs($this->admin)->get('/admin/settings')->assertOk()
             ->assertSee('تنظیمات سامانه')
-            ->assertSee('برندینگ سفید')
+            ->assertSee('برندینگ (White Label)')
             ->assertSee('ساعات کاری')
             ->assertSee('تعطیلات')
             ->assertSee('سلامت Cron');
@@ -50,8 +50,8 @@ class SettingsAdminTest extends TestCase
     }
     public function test_out_of_range_value_rejected_with_validation_error(): void
     {
-        $this->actingAs($this->admin)->put('/admin/settings', ['settings' => ['usuario.max_users' => '999']])
-            ->assertSessionHasErrors('settings.usuario.max_users');
+        $this->actingAs($this->admin)->put('/admin/settings', ['settings' => ['general.pagination_size' => '999']])
+            ->assertSessionHasErrors('settings.general.pagination_size');
     }
     public function test_empty_encrypted_field_preserves_stored_secret(): void
     {

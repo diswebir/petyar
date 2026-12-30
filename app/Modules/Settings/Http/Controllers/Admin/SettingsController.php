@@ -50,7 +50,9 @@ class SettingsController extends Controller
             try {
                 $settings->validate($key, $cast);
             } catch (ValidationException $e) {
-                $errors = array_merge($errors, $e->errors());
+                foreach ($e->errors() as $ek => $msgs) {
+                    $errors['settings.' . ltrim($ek, 'settings.')] = $msgs;
+                }
                 continue;
             }
             $changes[SettingsSchema::canonical($key)] = $cast;
