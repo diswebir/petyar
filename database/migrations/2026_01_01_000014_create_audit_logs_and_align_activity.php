@@ -23,7 +23,7 @@ return new class extends Migration
             $table->index(['status', 'created_at'], 'idx_act_status');
         });
         DB::table('activity_logs')->update(['actor_user_id' => DB::raw('user_id')]);
-        DB::table('activity_logs')->whereNotNull('description')->update(['message' => DB::raw('LEFT(description, 500)')]);
+        DB::table('activity_logs')->whereNotNull('description')->update(['message' => DB::raw('substr(description, 1, 500)')]);
 
         Schema::create('audit_logs', function (Blueprint $table) {
             $table->id();
