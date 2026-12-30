@@ -64,15 +64,27 @@ abstract class TestCase
         $config['app']['url'] = 'http://localhost';
         $config['app']['debug'] = true;
         $config['app']['log'] = false;
-        $config['db'] = [
-            'driver' => 'sqlite',
-            'path' => $this->databasePath,
-            'host' => '',
-            'port' => '',
-            'database' => '',
-            'username' => '',
-            'password' => '',
-        ];
+        if ($this->usesMysql()) {
+            $config['db'] = [
+                'driver' => 'mysql',
+                'path' => '',
+                'host' => getenv('PET_TEST_DB_HOST') ?: '127.0.0.1',
+                'port' => getenv('PET_TEST_DB_PORT') ?: '3306',
+                'database' => getenv('PET_TEST_DB_NAME') ?: 'petyar_test',
+                'username' => getenv('PET_TEST_DB_USER') ?: 'root',
+                'password' => getenv('PET_TEST_DB_PASS') ?: 'root',
+            ];
+        } else {
+            $config['db'] = [
+                'driver' => 'sqlite',
+                'path' => $this->databasePath,
+                'host' => '',
+                'port' => '',
+                'database' => '',
+                'username' => '',
+                'password' => '',
+            ];
+        }
         $config['security']['hash_cost'] = 4;
         $config['session']['secure'] = false;
 
@@ -82,14 +94,40 @@ abstract class TestCase
         return $app;
     }
 
+    protected function usesMysql(): bool
+    {
+        return getenv('PET_TEST_DB') === 'mysql';
+    }
+
     protected function migrate(): void
     {
         $app = $this->bootApp();
         $db = $app->db();
+
+        if ($this->usesMysql()) {
+            // MySQL is shared by the whole test run: start every test from an
+            // empty schema so tests stay independent (SQLite gets a new file).
+            $this->dropAllTables($db);
+        }
+
         $migrator = new Migrator($db, PET_ROOT . '/database/migrations');
         $migrator->migrate();
         EssentialSeeder::run($db);
         $this->db = $db;
+    }
+
+    protected function dropAllTables(Database $db): void
+    {
+        $db->execute('SET FOREIGN_KEY_CHECKS = 0');
+        $tables = $db->select(
+            'SELECT table_name AS table_name FROM information_schema.tables WHERE table_schema = DATABASE()'
+        );
+
+        foreach ($tables as $row) {
+            $db->execute('DROP TABLE IF EXISTS `' . str_replace('`', '', (string) $row['table_name']) . '`');
+        }
+
+        $db->execute('SET FOREIGN_KEY_CHECKS = 1');
     }
 
     /**

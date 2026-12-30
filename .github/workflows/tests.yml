@@ -36,3 +36,56 @@ jobs:
 
       - name: Run test suite
         run: php tests/run.php
+
+  mysql:
+    name: MySQL 8 (PHP 8.3)
+    runs-on: ubuntu-latest
+
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: root
+          MYSQL_DATABASE: petyar_test
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -proot"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=30
+
+    env:
+      PET_TEST_DB: mysql
+      PET_TEST_DB_HOST: 127.0.0.1
+      PET_TEST_DB_PORT: '3306'
+      PET_TEST_DB_NAME: petyar_test
+      PET_TEST_DB_USER: root
+      PET_TEST_DB_PASS: root
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: pdo_mysql, pdo_sqlite, mbstring, gd, zip, openssl
+          coverage: none
+          tools: none
+
+      - name: Wait for MySQL
+        run: |
+          for i in $(seq 1 30); do
+            if mysqladmin ping -h 127.0.0.1 -P 3306 -uroot -proot --silent; then exit 0; fi
+            sleep 2
+          done
+          echo "MySQL did not become ready" >&2
+          exit 1
+
+      - name: Run test suite against MySQL
+        run: php tests/run.php
+
+      - name: Upload server log on failure
+        if: failure()
+        run: sudo tail -n 100 /var/log/mysql/error.log || true

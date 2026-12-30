@@ -106,6 +106,10 @@ final class Column
             $parts[] = 'DEFAULT ' . $this->renderDefault($driver);
         }
 
+        if ($this->primary) {
+            $parts[] = 'PRIMARY KEY';
+        }
+
         if ($this->unique) {
             $parts[] = 'UNIQUE';
         }

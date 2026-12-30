@@ -136,9 +136,12 @@ final class Table
             $name = $index['name'] ?? $prefix . '_' . $this->name . '_' . implode('_', $index['columns']);
             $name = $this->quote($name);
 
+            // MySQL 8 does not support "CREATE INDEX IF NOT EXISTS"; the
+            // schema builder only runs on a fresh table, so plain CREATE is safe.
             $statements[] = sprintf(
-                'CREATE %sINDEX IF NOT EXISTS %s ON %s (%s)',
+                'CREATE %sINDEX %s%s ON %s (%s)',
                 $index['unique'] ? 'UNIQUE ' : '',
+                $this->driver === 'mysql' ? '' : 'IF NOT EXISTS ',
                 $name,
                 $this->quote($this->name),
                 implode(', ', $columns)
