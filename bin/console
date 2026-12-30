@@ -9,6 +9,7 @@ declare(strict_types=1);
  * Usage (cPanel Cron Jobs, or SSH when the host allows it):
  *   php /home/USER/petyar_core/bin/console cron:run
  *   php /home/USER/petyar_core/bin/console backup:create
+ *   php /home/USER/petyar_core/bin/console migrate
  *   php /home/USER/petyar_core/bin/console demo:seed
  *   php /home/USER/petyar_core/bin/console version
  */
@@ -53,6 +54,33 @@ try {
             $out('backup created: ' . (string) ($record['filename'] ?? 'unknown'));
             exit(0);
 
+        case 'migrate':
+            if (!$app->installed()) {
+                exit($fail('Install the application (web installer) before running migrations.'));
+            }
+
+            $migrator = new \App\Core\Migrator($app->db(), $app->path('database/migrations'));
+            $pending = $migrator->pending();
+            $executed = $migrator->migrate();
+            \Database\Seeders\EssentialSeeder::run($app->db());
+            $out(sprintf(
+                'migrate completed — applied=%d, pending_before=%d, role/permission defaults re-seeded',
+                count($executed),
+                count($pending)
+            ));
+            exit(0);
+
+        case 'migrate:status':
+            $migrator = new \App\Core\Migrator($app->db(), $app->path('database/migrations'));
+            $pending = $migrator->pending();
+            $out(sprintf('applied=%d, pending=%d', count($migrator->applied()), count($pending)));
+
+            foreach ($pending as $file) {
+                $out('  pending: ' . basename($file));
+            }
+
+            exit(0);
+
         case 'demo:seed':
             if (!$app->installed()) {
                 exit($fail('Install the application (web installer) before seeding demo data.'));
@@ -72,6 +100,8 @@ try {
             $out('Available commands:');
             $out('  cron:run        Expire pending appointments, close missed ones, backup, prune');
             $out('  backup:create   Create a manual database backup');
+            $out('  migrate         Apply pending migrations and re-seed roles/permissions (upgrade)');
+            $out('  migrate:status  Show applied/pending migrations');
             $out('  demo:seed       Insert demo data (development/staging only)');
             $out('  version         Print the application version');
             exit($command === 'help' ? 0 : 1);

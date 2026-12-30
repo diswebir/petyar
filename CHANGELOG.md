@@ -4,6 +4,24 @@
 
 ---
 
+## [0.3.0-mvp] - 2026-12-27
+
+### اضافه‌شده (Added)
+- **مدارک پزشکی حیوان:** جدول `pet_documents` (مهاجرت `004`)، سرویس `DocumentService`، کنترلر `PetDocumentController` و کارت مشترک `shared/documents.php` در پرونده حیوان (مدیر)، صفحه نوبت (پزشک) و پرونده حیوان (مشتری، فقط دانلود).
+- بارگذاری PDF/JPG/PNG/WEBP تا ۴ مگابایت با نام ذخیره تصادفی در `storage/documents` (بیرون از `public_html`).
+- مسیرهای دانلود احراز هویت‌شده: `/admin/documents/{id}/download`، `/doctor/documents/{id}/download` و `/customer/documents/{id}/download` با بررسی مالکیت حیوان برای مشتری.
+- حذف مدرک توسط کارکنان و ثبت رخداد `document.uploaded` / `document.deleted` در گزارش فعالیت.
+- تست‌های `DocumentTest` (۶ تست): آپلود مدیر و دانلود مالک، ۴۰۴ برای مشتری غیرمالک، رد فایل PHP، رد حجم بیش از حد، آپلود/حذف توسط پزشک، مهمان.
+- **مسیر ارتقا:** دستورهای `bin/console migrate` و `migrate:status` برای نصب‌های موجود (اجرای فقط مهاجرت‌های جدید + بازاجرای ایمن `EssentialSeeder`)، تست `UpgradeTest` و بازنویسی `docs/08-deployment/UPDATE_GUIDE.md`.
+- جمع تست‌ها: `54 passed / 0 failed / 303 assertions` روی SQLite و MySQL 8 (CI).
+
+### تغییرات (Changed)
+- `Request::create()` و `TestCase::request()` پارامتر اختیاری `$files` گرفتند و `Request::file()` اضافه شد.
+- `TestCase::login()` اگر کاربر وارد شده باشد ابتدا خارج می‌شود (سوییچ کاربر در تست‌ها).
+- `.gitignore` و اسکریپت ساخت بسته، پوشه `storage/documents` را پوشش می‌دهند.
+
+---
+
 ## [0.2.2-mvp] - 2026-12-27 (`1405/10/06`)
 
 ### اصلاح‌شده (Fixed)

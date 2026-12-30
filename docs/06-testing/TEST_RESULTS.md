@@ -8,12 +8,12 @@
 
 | شاخص | مقدار |
 |---|---|
-| فایل‌های تست | `tests/Unit/JalaliTest.php`, `tests/Feature/{AuthTest,BookingTest,CronTest,DemoSeederTest,PanelSmokeTest}.php` |
-| تعداد تست | `45` |
-| Passed | `45` |
+| فایل‌های تست | `tests/Unit/JalaliTest.php`, `tests/Feature/{AuthTest,BookingTest,ConcurrencyTest,CronTest,DemoSeederTest,DocumentTest,InstallerTest,PanelSmokeTest,UpgradeTest}.php` |
+| تعداد تست | `54` |
+| Passed | `54` |
 | Failed | `0` |
-| Assertions | `270` |
-| زمان اجرا | ≈ `9.6s` (SQLite) · `≈ 60s` (MySQL در CI) |
+| Assertions | `303` |
+| زمان اجرا | ≈ `12s` (SQLite) · ≈ `60–75s` (MySQL در CI) |
 
 ## دستور اجرا
 
