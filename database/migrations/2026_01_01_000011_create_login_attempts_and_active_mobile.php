@@ -25,7 +25,10 @@ return new class extends Migration
             ? 'CASE WHEN deleted_at IS NULL THEN mobile ELSE NULL END'
             : 'IF(deleted_at IS NULL, mobile, NULL)';
         Schema::table('users', function (Blueprint $table) use ($expr) {
-            $table->string('active_mobile', 20)->nullable()->generatedAs($expr, true)->unique();
+            $table->string('active_mobile', 20)->nullable()->generatedAs($expr, true);
+        });
+        Schema::table('users', function (Blueprint $table) {
+            $table->unique('active_mobile');
         });
     }
     public function down(): void

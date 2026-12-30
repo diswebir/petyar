@@ -17,6 +17,8 @@ class LoginFlowTest extends TestCase
         $this->admin = $this->makeUser('مدیر', '09121111111', 'admin1', 'admin');
         $this->doctorUser = $this->makeUser('پزشک', '09122222222', 'doctor1', 'doctor');
         $this->customerUser = $this->makeUser('مشتری', '09123333333', 'cust1', 'customer');
+        \App\Models\Doctor::create(['user_id' => $this->doctorUser->id, 'specialty_fa' => 'عمومی', 'is_active' => true]);
+        \App\Models\Customer::create(['user_id' => $this->customerUser->id, 'customer_code' => 'CUS-2026-00001', 'first_name' => 'مشتری', 'last_name' => 'تست']);
     }
     private function makeUser(string $name, string $mobile, string $username, string $role): User
     {

@@ -19,6 +19,7 @@ class SessionSecurityTest extends TestCase
         $this->seed(DatabaseSeeder::class);
         $this->admin = $this->makeUser('مدیر', '09121111111', 'admin1', 'admin');
         $this->customerUser = $this->makeUser('مشتری', '09123333333', 'cust1', 'customer');
+        \App\Models\Customer::create(['user_id' => $this->customerUser->id, 'customer_code' => 'CUS-2026-00001', 'first_name' => 'مشتری', 'last_name' => 'تست']);
     }
     private function makeUser(string $name, string $mobile, string $username, string $role): User
     {

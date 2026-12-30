@@ -16,7 +16,7 @@ CREATE TABLE `users` (
   `id` bigint unsigned NOT NULL AUTO_INCREMENT,
   `full_name` varchar(150) NOT NULL,
   `mobile` varchar(20) DEFAULT NULL,
-  `active_mobile` varchar(20) GENERATED ALWAYS AS (IF(`deleted_at` IS NULL, `mobile`, NULL)) STORED DEFAULT NULL,
+  `active_mobile` varchar(20) GENERATED ALWAYS AS (IF(`deleted_at` IS NULL, `mobile`, NULL)) STORED,
   `username` varchar(80) DEFAULT NULL,
   `email` varchar(190) DEFAULT NULL,
   `password` varchar(255) NOT NULL,
