@@ -361,7 +361,10 @@ final class Session
 
         try {
             $result = $this->db->driver() === 'mysql'
-                ? $this->db->scalar('SHOW TABLES LIKE ?', ['sessions']) !== null
+                ? (int) $this->db->scalar(
+                    'SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name = ?',
+                    ['sessions']
+                ) > 0
                 : $this->db->scalar("SELECT name FROM sqlite_master WHERE type='table' AND name = ?", ['sessions']) !== null;
         } catch (\Throwable) {
             $result = false;

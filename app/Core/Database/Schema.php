@@ -37,7 +37,12 @@ final class Schema
     {
         try {
             if ($this->db->driver() === 'mysql') {
-                return $this->db->scalar('SHOW TABLES LIKE ?', [$table]) !== null;
+                // "SHOW TABLES LIKE ?" is not a preparable statement in MySQL,
+                // so information_schema is used instead.
+                return (int) $this->db->scalar(
+                    'SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name = ?',
+                    [$table]
+                ) > 0;
             }
 
             return $this->db->scalar(
