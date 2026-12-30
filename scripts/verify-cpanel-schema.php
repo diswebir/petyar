@@ -15,16 +15,16 @@ function check(bool $ok, string $label): void { global $fail; echo ($ok ? 'PASS'
 try {
     $pdo = new PDO("mysql:host={$host};port={$port};dbname={$db};charset=utf8mb4", $user, $pass, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
 } catch (Throwable $e) { fwrite(STDERR, 'CONNECT FAIL: ' . $e->getMessage() . PHP_EOL); exit(1); }
-$expected = ['migrations','users','password_reset_tokens','sessions','cache','cache_locks','jobs','job_batches','failed_jobs','roles','permissions','role_permission','user_role','pet_types','settings','activity_logs','doctors','customers','pets','appointments','medical_records'];
+$expected = ['migrations','users','password_reset_tokens','sessions','cache','cache_locks','jobs','job_batches','failed_jobs','roles','permissions','role_permission','user_role','pet_types','settings','activity_logs','doctors','customers','pets','appointments','medical_records','uploaded_files','notifications','code_sequences','login_attempts'];
 $tables = $pdo->query('SELECT TABLE_NAME FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE()')->fetchAll(PDO::FETCH_COLUMN);
 check(count(array_diff($expected, $tables)) === 0, 'all 21 tables exist (missing: ' . implode(',', array_diff($expected, $tables)) . ')');
 $engines = $pdo->query("SELECT DISTINCT ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE()")->fetchAll(PDO::FETCH_COLUMN);
 check($engines === ['InnoDB'], 'all tables InnoDB: ' . implode(',', $engines));
 check((int) $pdo->query("SELECT COUNT(*) FROM roles WHERE slug IN ('admin','doctor','customer')")->fetchColumn() === 3, '3 system roles seeded');
-check((int) $pdo->query("SELECT COUNT(*) FROM permissions")->fetchColumn() === 13, '13 permissions seeded');
-check((int) $pdo->query("SELECT COUNT(*) FROM role_permission WHERE role_id = (SELECT id FROM roles WHERE slug='admin')")->fetchColumn() === 13, 'admin has all permissions');
+check((int) $pdo->query("SELECT COUNT(*) FROM permissions")->fetchColumn() === 16, '16 permissions seeded');
+check((int) $pdo->query("SELECT COUNT(*) FROM role_permission WHERE role_id = (SELECT id FROM roles WHERE slug='admin')")->fetchColumn() === 16, 'admin has all permissions');
 check((int) $pdo->query("SELECT COUNT(*) FROM pet_types")->fetchColumn() >= 7, 'pet types seeded');
-check((int) $pdo->query('SELECT COUNT(*) FROM migrations')->fetchColumn() === 10, '10 migrations marked as run');
+check((int) $pdo->query('SELECT COUNT(*) FROM migrations')->fetchColumn() === 13, '13 migrations marked as run');
 check((int) $pdo->query("SELECT COUNT(*) FROM settings WHERE `key`='clinic_name'")->fetchColumn() === 1, 'settings seeded');
 // FK smoke test inside a rolled-back transaction.
 $pdo->beginTransaction();

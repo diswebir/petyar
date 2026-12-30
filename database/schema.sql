@@ -381,7 +381,10 @@ INSERT INTO `migrations` (`migration`,`batch`) VALUES
 ('2026_01_01_000006_create_customers_table',1),
 ('2026_01_01_000007_create_pets_table',1),
 ('2026_01_01_000008_create_appointments_table',1),
-('2026_01_01_000009_create_medical_records_table',1);
+('2026_01_01_000009_create_medical_records_table',1),
+('2026_01_01_000010_create_foundation_tables',1),
+('2026_01_01_000011_create_login_attempts_and_active_mobile',1),
+('2026_01_01_000012_add_role_permissions',1);
 
 INSERT INTO `roles` (`id`,`slug`,`name_fa`,`is_system`,`created_at`,`updated_at`) VALUES
 (1,'admin','مدیر سیستم',1,NOW(),NOW()),

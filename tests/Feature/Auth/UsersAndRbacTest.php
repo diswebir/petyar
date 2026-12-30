@@ -43,10 +43,18 @@ class UsersAndRbacTest extends TestCase
         $migration = require database_path('migrations/2026_01_01_000011_create_login_attempts_and_active_mobile.php');
         $migration->down();
         $this->assertFalse(Schema::hasTable('login_attempts'));
-        $this->assertFalse(Schema::hasColumn('users', 'active_mobile'));
+        // Plain unique(mobile) is restored: archived mobile reuse is rejected again.
+        $u1 = $this->makeUser('09129000009');
+        $u1->delete();
+        try {
+            $this->makeUser('09129000009');
+            $this->fail('با unique معمولی موبایل بایگانی‌شده نباید قابل ثبت مجدد باشد.');
+        } catch (QueryException $e) {
+            $this->assertStringContainsString('UNIQUE', strtoupper($e->getMessage()));
+        }
         $migration->up();
         $this->assertTrue(Schema::hasTable('login_attempts'));
-        $this->assertTrue(Schema::hasColumn('users', 'active_mobile'));
+        $this->makeUser('09129000009'); // now allowed again
     }
     public function test_roles_permissions_seeder_is_idempotent(): void
     {

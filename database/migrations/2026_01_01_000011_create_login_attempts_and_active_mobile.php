@@ -20,23 +20,29 @@ return new class extends Migration
         Schema::table('users', function (Blueprint $table) {
             $table->dropUnique(['mobile']);
         });
-        $driver = DB::connection()->getDriverName();
-        $expr = $driver === 'sqlite'
-            ? 'CASE WHEN deleted_at IS NULL THEN mobile ELSE NULL END'
-            : 'IF(deleted_at IS NULL, mobile, NULL)';
-        Schema::table('users', function (Blueprint $table) use ($expr) {
-            $table->string('active_mobile', 20)->nullable()->generatedAs($expr, true);
-        });
-        Schema::table('users', function (Blueprint $table) {
-            $table->unique('active_mobile');
-        });
+        if (DB::connection()->getDriverName() === 'sqlite') {
+            // SQLite: partial unique index (equivalent semantics, no generated column needed).
+            DB::statement('CREATE UNIQUE INDEX users_active_mobile_unique ON users (mobile) WHERE deleted_at IS NULL');
+        } else {
+            $expr = 'IF(deleted_at IS NULL, mobile, NULL)';
+            Schema::table('users', function (Blueprint $table) use ($expr) {
+                $table->string('active_mobile', 20)->nullable()->generatedAs($expr, true);
+            });
+            Schema::table('users', function (Blueprint $table) {
+                $table->unique('active_mobile');
+            });
+        }
     }
     public function down(): void
     {
-        Schema::table('users', function (Blueprint $table) {
-            $table->dropUnique(['active_mobile']);
-            $table->dropColumn('active_mobile');
-        });
+        if (DB::connection()->getDriverName() === 'sqlite') {
+            DB::statement('DROP INDEX IF EXISTS users_active_mobile_unique');
+        } else {
+            Schema::table('users', function (Blueprint $table) {
+                $table->dropUnique(['active_mobile']);
+                $table->dropColumn('active_mobile');
+            });
+        }
         Schema::table('users', function (Blueprint $table) {
             $table->unique('mobile');
         });
