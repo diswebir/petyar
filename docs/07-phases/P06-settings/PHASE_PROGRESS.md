@@ -1,3 +1,25 @@
+# P06 — Core Settings, White Label & Logging Infrastructure — Progress
+
+**Phase status: COMPLETED (9/9 tasks, 100.0%)** — code commit `87fd73d`, CI run `52747371656` SUCCESS (all 3 jobs: PHPUnit 78/78, MySQL 8 schema.sql, cPanel package build). Version `0.4.0`.
+
+| Task | Title | Status | Evidence |
+|---|---|---|---|
+| P06-T001 | Settings migration additions + DefaultSettingsSeeder | COMPLETED | `000013` typed columns; seeder never overwrites; 75-key catalog / 19 groups seeded |
+| P06-T002 | SettingsRepository + SettingsSchema (typed/cached/encrypted) | COMPLETED | casts roundtrip, Crypt storage, cache invalidation incl. legacy writes — `SettingsCatalogTest` |
+| P06-T003 | WhiteLabelService + ContrastCalculator + BrandingViewComposer | COMPLETED | `--brand-on-primary`, hover/soft, pre-install fallback, brand on `/login` — `WhiteLabelTest` |
+| P06-T004 | BrandingAssetService (secure uploads) | COMPLETED | `public/branding/`, finfo MIME, SVG 400, size caps, old-file deletion, doctor denied |
+| P06-T005 | SettingsController + ADM-18 (19 tabs) | COMPLETED | per-category save, masked secret preservation, IP-whitelist anti self-lock — `SettingsAdminTest` |
+| P06-T006 | activity_logs alignment + audit_logs | COMPLETED | 6 channels/levels/status, 5 composite indexes, reversible — `MonitoringTest` |
+| P06-T007 | SensitiveDataSanitizer + ActivityLogger + AuditLogger | COMPLETED | recursive redaction (passwords/tokens/clinical/national codes), encrypted settings audited masked, DB-failure fallback |
+| P06-T008 | Auth/RBAC event wiring | COMPLETED | login/logout/lockout/403-denied/permission_changed with actor/role/IP/correlation |
+| P06-T009 | CronHeartbeatCommand + CronHealthService | COMPLETED | `everyFiveMinutes()` in `routes/console.php`; beat stored in settings; health shown on ADM-18; stale after 15 min |
+
+Acceptance: AC-P06-T001-01 … T009-01 all verified by the 25 new tests (suite 53 → 78, all green) plus MySQL schema job (26 tables, typed settings seeds, 15 migrations).
+
+Known equivalences vs spec text (documented, behavior-identical):
+- Legacy flat keys (`clinic_name`, `brand_color`, …) are kept as synced aliases of the dotted canonical keys, so pre-P06 consumers (incl. the installer/IP-whitelist) keep working.
+- `working_hours`/`holidays` tabs are shortcut panels for ADM-11 (per SETTINGS_MODULE.md), not editable settings.
+
 # پیشرفت فاز `P06` — تنظیمات مرکزی، White Label و زیرساخت لاگ (Core Settings & White Label)
 
 **شناسه فاز:** `P06` | **وضعیت فاز:** `NOT_STARTED`  
