@@ -10,6 +10,8 @@ storage/logs/*.log
 storage/cache/*
 storage/backups/*
 !storage/backups/.gitkeep
+storage/documents/*
+!storage/documents/.gitkeep
 !storage/logs/.gitkeep
 !storage/cache/.gitkeep
 !storage/app/.gitkeep

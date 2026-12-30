@@ -59,6 +59,15 @@
                 </ul>
             <?php endif; ?>
         </div>
+
+        <?php
+        $canUpload = can('medical_records.create');
+        $uploadAction = '/doctor/pets/' . $appointment['pet_id'] . '/documents';
+        $downloadBase = '/doctor/documents';
+        $deleteBase = '/doctor/documents/{id}/delete';
+        $returnTo = '/doctor/appointments/' . $appointment['id'];
+        include app()->path('resources/views/shared/documents.php');
+        ?>
     </div>
 
     <div>

@@ -60,6 +60,15 @@
     </div>
 
     <div>
+        <?php
+        $canUpload = false;
+        $uploadAction = '';
+        $downloadBase = '/customer/documents';
+        $deleteBase = null;
+        $returnTo = '/customer/pets/' . $pet['id'];
+        include app()->path('resources/views/shared/documents.php');
+        ?>
+
         <div class="card">
             <div class="card__head"><h2 class="card__title">مشخصات</h2></div>
             <dl class="kv">

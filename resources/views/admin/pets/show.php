@@ -66,6 +66,16 @@
                 </div>
             <?php endif; ?>
         </div>
+
+        <?php
+        $canUpload = can('medical_records.create');
+        $uploadAction = '/admin/pets/' . $pet['id'] . '/documents';
+        $downloadBase = '/admin/documents';
+        $deleteBase = '/admin/documents/{id}/delete';
+        $returnTo = '/admin/pets/' . $pet['id'];
+        include app()->path('resources/views/shared/documents.php');
+        ?>
+
     </div>
 
     <div>

@@ -135,7 +135,7 @@ abstract class TestCase
      *
      * @param array<string,mixed> $data
      */
-    protected function request(string $method, string $path, array $data = [], array $headers = []): Response
+    protected function request(string $method, string $path, array $data = [], array $headers = [], array $files = []): Response
     {
         $this->app = $this->bootApp();
 
@@ -149,7 +149,7 @@ abstract class TestCase
             $server['HTTP_' . strtoupper(str_replace('-', '_', $name))] = $value;
         }
 
-        $request = Request::create($method, $path, $data, $this->cookies);
+        $request = Request::create($method, $path, $data, $this->cookies, $files);
 
         // Provide the current CSRF token for unsafe requests.
         if (strtoupper($method) !== 'GET' && !isset($request->post['_token'])) {
@@ -169,6 +169,39 @@ abstract class TestCase
     }
 
     /** @param array<string,mixed> $query */
+    /**
+     * Builds a fake $_FILES entry backed by a real temporary file so upload
+     * handling can be tested without a web server.
+     *
+     * @return array{name:string,type:string,tmp_name:string,error:int,size:int}
+     */
+    protected function uploadedFile(string $filename, string $content, string $mime = 'application/pdf'): array
+    {
+        $path = $this->tempDir . '/upload-' . bin2hex(random_bytes(6)) . '-' . basename($filename);
+        file_put_contents($path, $content);
+
+        return [
+            'name' => $filename,
+            'type' => $mime,
+            'tmp_name' => $path,
+            'error' => UPLOAD_ERR_OK,
+            'size' => strlen($content),
+        ];
+    }
+
+    protected function storageFileExists(string $storedName): bool
+    {
+        return is_file(PET_ROOT . '/storage/documents/' . basename($storedName));
+    }
+
+    protected function removeStoredFile(string $storedName): void
+    {
+        $path = PET_ROOT . '/storage/documents/' . basename($storedName);
+        if (is_file($path)) {
+            unlink($path);
+        }
+    }
+
     protected function get(string $path, array $query = []): Response
     {
         if ($query !== []) {
@@ -384,6 +417,12 @@ abstract class TestCase
 
     protected function login(array $user): Response
     {
+        // Switching users requires a clean session, otherwise the guest-only
+        // login route keeps the previous account.
+        if ($this->app->auth()->check()) {
+            $this->logout();
+        }
+
         // Refresh the CSRF token for the current session (e.g. after logout).
         $this->get('/login');
 

@@ -48,8 +48,8 @@ for item in "${required[@]}"; do
 done
 
 # Runtime folders must exist but stay empty (no dev data, no secrets).
-mkdir -p "$CORE/storage/app" "$CORE/storage/cache" "$CORE/storage/logs" "$CORE/storage/backups"
-for dir in app cache logs backups; do
+mkdir -p "$CORE/storage/app" "$CORE/storage/cache" "$CORE/storage/logs" "$CORE/storage/backups" "$CORE/storage/documents"
+for dir in app cache logs backups documents; do
     find "$CORE/storage/$dir" -mindepth 1 ! -name '.gitkeep' -exec rm -rf {} + 2>/dev/null || true
     touch "$CORE/storage/$dir/.gitkeep"
 done

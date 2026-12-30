@@ -71,7 +71,7 @@ final class Request
      *
      * @param array<string,mixed> $data
      */
-    public static function create(string $method, string $path, array $data = [], array $cookies = []): self
+    public static function create(string $method, string $path, array $data = [], array $cookies = [], array $files = []): self
     {
         $query = [];
         $post = [];
@@ -93,7 +93,7 @@ final class Request
             'REMOTE_ADDR' => '127.0.0.1',
             'HTTP_HOST' => 'localhost',
             'HTTPS' => 'off',
-        ]);
+        ], $files);
     }
 
     public function isGet(): bool
@@ -128,6 +128,14 @@ final class Request
         }
 
         return $result;
+    }
+
+    /** @return array<string,mixed> */
+    public function file(string $key): array
+    {
+        $file = $this->files[$key] ?? [];
+
+        return is_array($file) ? $file : [];
     }
 
     public function string(string $key, string $default = ''): string

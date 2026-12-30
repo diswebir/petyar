@@ -73,6 +73,7 @@ final class DoctorAppointmentController extends Controller
         return $this->view('doctor/appointment', [
             'appointment' => $appointment,
             'visit' => $medical->findByAppointment((int) $id),
+            'documents' => (new \App\Services\DocumentService($this->app))->forPet((int) $appointment['pet_id']),
             'history' => $db->select(
                 'SELECT * FROM appointment_status_history WHERE appointment_id = ? ORDER BY id ASC',
                 [(int) $id]

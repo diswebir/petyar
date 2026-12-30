@@ -80,6 +80,7 @@ final class PetController extends Controller
             'visits' => $service->visits((int) $id),
             'appointments' => $service->appointments((int) $id),
             'passport' => $service->passport((int) $id),
+            'documents' => (new \App\Services\DocumentService($this->app))->forPet((int) $id),
             'insurance' => $service->insurance((int) $id),
             'unvisitedLimit' => $service->unvisitedLimit(),
         ]);

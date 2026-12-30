@@ -23,6 +23,7 @@ use App\Http\Controllers\InstallerController;
 use App\Http\Controllers\MonitoringController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\PetController;
+use App\Http\Controllers\PetDocumentController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\SettingsController;
 
@@ -73,6 +74,9 @@ return static function (Router $router): void {
     $router->get('/admin/pets/{id}/edit', [PetController::class, 'edit'], [...$admin, 'perm:pets.edit']);
     $router->post('/admin/pets/{id}', [PetController::class, 'update'], [...$admin, 'perm:pets.edit']);
     $router->post('/admin/pets/{id}/archive', [PetController::class, 'archive'], [...$admin, 'perm:pets.archive']);
+    $router->post('/admin/pets/{id}/documents', [PetDocumentController::class, 'store'], [...$admin, 'perm:medical_records.create']);
+    $router->post('/admin/documents/{id}/delete', [PetDocumentController::class, 'destroy'], [...$admin, 'perm:medical_records.create']);
+    $router->get('/admin/documents/{id}/download', [PetDocumentController::class, 'download'], [...$admin, 'perm:medical_records.view']);
 
     $router->get('/admin/doctors', [DoctorController::class, 'index'], [...$admin, 'perm:doctors.view']);
     $router->get('/admin/doctors/create', [DoctorController::class, 'create'], [...$admin, 'perm:doctors.create']);
@@ -114,6 +118,9 @@ return static function (Router $router): void {
     $router->get('/doctor/appointments/{id}', [DoctorAppointmentController::class, 'show'], [...$doctor, 'perm:appointments.view']);
     $router->post('/doctor/appointments/{id}/status', [DoctorAppointmentController::class, 'status'], [...$doctor, 'perm:appointments.approve']);
     $router->post('/doctor/appointments/{id}/visit', [DoctorAppointmentController::class, 'recordVisit'], [...$doctor, 'perm:medical_records.create']);
+    $router->post('/doctor/pets/{id}/documents', [PetDocumentController::class, 'store'], [...$doctor, 'perm:medical_records.create']);
+    $router->post('/doctor/documents/{id}/delete', [PetDocumentController::class, 'destroy'], [...$doctor, 'perm:medical_records.create']);
+    $router->get('/doctor/documents/{id}/download', [PetDocumentController::class, 'download'], [...$doctor, 'perm:medical_records.view']);
     $router->get('/doctor/visits/{id}', [DoctorAppointmentController::class, 'visit'], [...$doctor, 'perm:medical_records.view']);
     $router->get('/doctor/patients', [DoctorPatientController::class, 'index'], [...$doctor, 'perm:customers.view']);
     $router->get('/doctor/patients/{id}', [DoctorPatientController::class, 'show'], [...$doctor, 'perm:customers.view']);
@@ -142,6 +149,7 @@ return static function (Router $router): void {
     $router->get('/customer/appointments/{id}', [CustomerAppointmentController::class, 'show'], [...$customer, 'perm:appointments.view']);
     $router->post('/customer/appointments/{id}/cancel', [CustomerAppointmentController::class, 'cancel'], [...$customer, 'perm:appointments.cancel']);
     $router->get('/customer/visits/{id}', [CustomerAppointmentController::class, 'visit'], [...$customer, 'perm:medical_records.view']);
+    $router->get('/customer/documents/{id}/download', [PetDocumentController::class, 'download'], [...$customer, 'perm:medical_records.view']);
 
     // ------------------------------------------------------------------
     // Internal JSON helpers
