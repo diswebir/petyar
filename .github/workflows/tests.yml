@@ -84,7 +84,17 @@ jobs:
           exit 1
 
       - name: Run test suite against MySQL
-        run: php tests/run.php
+        run: |
+          set -o pipefail
+          php tests/run.php | tee tests-mysql.out
+          if ! grep -q "concurrency-race-executed-on-mysql" tests-mysql.out; then
+            echo "::error::The parallel booking race test did not execute against MySQL."
+            exit 1
+          fi
+          if grep -q "^not ok" tests-mysql.out; then
+            echo "::error::Some tests failed against MySQL."
+            exit 1
+          fi
 
       - name: Upload server log on failure
         if: failure()

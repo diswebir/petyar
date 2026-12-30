@@ -20,10 +20,13 @@ final class ConcurrencyTest extends TestCase
     public function testParallelBookingsOnlyOneWins(): void
     {
         if (!$this->usesMysql() || !function_exists('proc_open')) {
+            echo "# concurrency-race-skipped (needs PET_TEST_DB=mysql + proc_open)\n";
             $this->assertTrue(true, 'MySQL multi-process race test skipped in this environment.');
 
             return;
         }
+
+        echo "# concurrency-race-executed-on-mysql\n";
 
         $admin = $this->createAdmin();
         $doctor = $this->createDoctor();
