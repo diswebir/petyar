@@ -19,6 +19,8 @@ class SettingController extends Controller
             'brand_color' => ['required','string','regex:/^#[0-9a-fA-F]{6}$/'],
             'appointment_duration_minutes' => ['required','in:10,15,20,30,45,60'],
             'booking_notice' => ['nullable','string','max:500'],
+            'admin_ip_whitelist_enabled' => ['nullable','in:0,1'],
+            'admin_ip_whitelist' => ['nullable','string','max:1000'],
         ]);
         $settings->setMany($data);
         AuditService::log('settings.updated');

@@ -25,6 +25,7 @@
       <a class="side-link {{ request()->is('admin/appointments*') ? 'active' : '' }}" href="{{ route('admin.appointments.index') }}">نوبت‌ها</a>
       <a class="side-link {{ request()->is('admin/medical*') ? 'active' : '' }}" href="{{ route('admin.medical.index') }}">پرونده‌های پزشکی</a>
       <a class="side-link {{ request()->is('admin/settings*') ? 'active' : '' }}" href="{{ route('admin.settings.index') }}">تنظیمات</a>
+      <a class="side-link {{ request()->is('admin/roles*') ? 'active' : '' }}" href="{{ route('admin.roles.index') }}">نقش‌ها و مجوزها</a>
     @elseif($user && $user->hasRole('doctor'))
       <a class="side-link {{ request()->is('doctor/dashboard') ? 'active' : '' }}" href="{{ route('doctor.dashboard') }}">داشبورد من</a>
       <a class="side-link {{ request()->is('doctor/calendar') ? 'active' : '' }}" href="{{ route('doctor.calendar') }}">تقویم امروز</a>

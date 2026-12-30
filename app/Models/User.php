@@ -25,14 +25,14 @@ class User extends Authenticatable
     public function primaryRoleSlug(): ?string { return $this->roles->first()?->slug; }
     public function hasPermission(string $slug): bool
     {
-        if ($this->hasRole('admin')) return true;
-        return $this->roles->flatMap->permissions->contains('slug',$slug);
+        return app(\App\Modules\Auth\Services\PermissionService::class)->userHasPermission($this, $slug);
     }
     public function assignRole(string $slug): void
     {
         $role = Role::where('slug',$slug)->firstOrFail();
         $this->roles()->syncWithoutDetaching([$role->id => ['assigned_at'=>now()]]);
         $this->unsetRelation('roles');
+        app(\App\Modules\Auth\Services\PermissionService::class)->forgetRole($role->id);
     }
     public function dashboardPath(): string
     {

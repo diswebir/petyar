@@ -16,6 +16,8 @@ class EssentialSeeder extends Seeder
             'clinic_address' => '',
             'brand_color' => '#0f766e',
             'appointment_duration_minutes' => '30',
+            'admin_ip_whitelist_enabled' => '0',
+            'admin_ip_whitelist' => '',
         ];
         foreach ($settings as $k => $v) {
             Setting::firstOrCreate(['key' => $k], ['value' => $v, 'group' => 'general']);

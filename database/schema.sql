@@ -16,6 +16,7 @@ CREATE TABLE `users` (
   `id` bigint unsigned NOT NULL AUTO_INCREMENT,
   `full_name` varchar(150) NOT NULL,
   `mobile` varchar(20) DEFAULT NULL,
+  `active_mobile` varchar(20) GENERATED ALWAYS AS (IF(`deleted_at` IS NULL, `mobile`, NULL)) STORED DEFAULT NULL,
   `username` varchar(80) DEFAULT NULL,
   `email` varchar(190) DEFAULT NULL,
   `password` varchar(255) NOT NULL,
@@ -28,7 +29,7 @@ CREATE TABLE `users` (
   `updated_at` timestamp NULL DEFAULT NULL,
   `deleted_at` timestamp NULL DEFAULT NULL,
   PRIMARY KEY (`id`),
-  UNIQUE KEY `users_mobile_unique` (`mobile`),
+  UNIQUE KEY `users_active_mobile_unique` (`active_mobile`),
   UNIQUE KEY `users_username_unique` (`username`),
   UNIQUE KEY `users_email_unique` (`email`),
   KEY `users_is_active_deleted_at_index` (`is_active`,`deleted_at`)
@@ -356,6 +357,20 @@ CREATE TABLE `notifications` (
   CONSTRAINT `notifications_user_id_foreign` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+CREATE TABLE `login_attempts` (
+  `id` bigint UNSIGNED NOT NULL AUTO_INCREMENT,
+  `identifier` varchar(80) NOT NULL,
+  `ip_address` varchar(45) DEFAULT NULL,
+  `user_id` bigint UNSIGNED DEFAULT NULL,
+  `successful` tinyint(1) NOT NULL DEFAULT 0,
+  `created_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  KEY `login_attempts_identifier_index` (`identifier`),
+  KEY `idx_login_attempts_key` (`identifier`,`ip_address`,`created_at`),
+  KEY `login_attempts_user_id_foreign` (`user_id`),
+  CONSTRAINT `login_attempts_user_id_foreign` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE SET NULL ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 INSERT INTO `migrations` (`migration`,`batch`) VALUES
 ('0001_01_01_000000_create_users_table',1),
 ('0001_01_01_000001_create_cache_table',1),
@@ -386,10 +401,13 @@ INSERT INTO `permissions` (`id`,`slug`,`module`,`action`,`name_fa`) VALUES
 (10,'medical.create','medical','create','ثبت پرونده پزشکی'),
 (11,'medical.view','medical','view','مشاهده پرونده پزشکی'),
 (12,'settings.manage','settings','manage','مدیریت تنظیمات'),
-(13,'reports.view','reports','view','مشاهده گزارش‌ها');
+(13,'reports.view','reports','view','مشاهده گزارش‌ها'),
+(14,'roles.view','roles','view','مشاهده نقش‌ها و ماتریس مجوزها'),
+(15,'roles.edit','roles','edit','ویرایش نقش‌ها'),
+(16,'roles.configure','roles','configure','پیکربندی مجوزهای نقش‌ها و حذف نقش');
 
 INSERT INTO `role_permission` (`role_id`,`permission_id`,`created_at`,`updated_at`) VALUES
-(1,1,NOW(),NOW()),(1,2,NOW(),NOW()),(1,3,NOW(),NOW()),(1,4,NOW(),NOW()),(1,5,NOW(),NOW()),(1,6,NOW(),NOW()),(1,7,NOW(),NOW()),(1,8,NOW(),NOW()),(1,9,NOW(),NOW()),(1,10,NOW(),NOW()),(1,11,NOW(),NOW()),(1,12,NOW(),NOW()),(1,13,NOW(),NOW()),
+(1,1,NOW(),NOW()),(1,2,NOW(),NOW()),(1,3,NOW(),NOW()),(1,4,NOW(),NOW()),(1,5,NOW(),NOW()),(1,6,NOW(),NOW()),(1,7,NOW(),NOW()),(1,8,NOW(),NOW()),(1,9,NOW(),NOW()),(1,10,NOW(),NOW()),(1,11,NOW(),NOW()),(1,12,NOW(),NOW()),(1,13,NOW(),NOW()),(1,14,NOW(),NOW()),(1,15,NOW(),NOW()),(1,16,NOW(),NOW()),
 (2,1,NOW(),NOW()),(2,3,NOW(),NOW()),(2,5,NOW(),NOW()),(2,8,NOW(),NOW()),(2,10,NOW(),NOW()),(2,11,NOW(),NOW()),
 (3,1,NOW(),NOW()),(3,5,NOW(),NOW()),(3,9,NOW(),NOW());
 
@@ -402,4 +420,6 @@ INSERT INTO `settings` (`key`,`value`,`type`,`group`,`created_at`,`updated_at`) 
 ('clinic_address','','string','general',NOW(),NOW()),
 ('brand_color','#0f766e','string','general',NOW(),NOW()),
 ('appointment_duration_minutes','30','string','general',NOW(),NOW()),
-('booking_notice','نوبت خود را انتخاب کنید؛ پس از تأیید کلینیک پیامک اطلاع‌رسانی ارسال می‌شود.','string','general',NOW(),NOW());
+('booking_notice','نوبت خود را انتخاب کنید؛ پس از تأیید کلینیک پیامک اطلاع‌رسانی ارسال می‌شود.','string','general',NOW(),NOW()),
+('admin_ip_whitelist_enabled','0','string','security',NOW(),NOW()),
+('admin_ip_whitelist','','string','security',NOW(),NOW());

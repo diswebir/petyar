@@ -99,7 +99,7 @@ class CustomerController extends Controller
         $rules = [
             'first_name' => ['required','string','max:80'],
             'last_name' => ['required','string','max:80'],
-            'mobile' => ['required','string','max:20', Rule::unique('users','mobile')->ignore($userId)],
+            'mobile' => ['required','string','max:20', Rule::unique('users','mobile')->ignore($userId)->whereNull('deleted_at')],
             'username' => ['nullable','string','max:80','regex:/^[A-Za-z0-9_.\-]+$/', Rule::unique('users','username')->ignore($userId)],
             'email' => ['nullable','email','max:190', Rule::unique('users','email')->ignore($userId)],
             'national_code' => ['nullable','string','max:15'],

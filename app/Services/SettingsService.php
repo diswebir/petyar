@@ -11,6 +11,8 @@ class SettingsService
         'brand_color' => '#0f766e',
         'appointment_duration_minutes' => '30',
         'booking_notice' => 'نوبت خود را انتخاب کنید؛ پس از تأیید کلینیک پیامک اطلاع‌رسانی ارسال می‌شود.',
+        'admin_ip_whitelist_enabled' => '0',
+        'admin_ip_whitelist' => '',
     ];
     public function get(string $key, ?string $default = null): ?string
     {

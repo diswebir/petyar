@@ -30,6 +30,9 @@ class RolesPermissionsSeeder extends Seeder
             ['medical.view','medical','view','مشاهده پرونده پزشکی'],
             ['settings.manage','settings','manage','مدیریت تنظیمات'],
             ['reports.view','reports','view','مشاهده گزارش‌ها'],
+            ['roles.view','roles','view','مشاهده نقش‌ها و ماتریس مجوزها'],
+            ['roles.edit','roles','edit','ویرایش نقش‌ها'],
+            ['roles.configure','roles','configure','پیکربندی مجوزهای نقش‌ها و حذف نقش'],
         ];
         $permModels = [];
         foreach ($permissions as [$slug,$module,$action,$name]) {
