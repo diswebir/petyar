@@ -96,6 +96,24 @@ jobs:
             exit 1
           fi
 
+      - name: Report MySQL test failures
+        if: failure()
+        run: |
+          if [ -f tests-mysql.out ]; then
+            grep -E "^(not ok|  message:|  at:|# Tests:|# Assertions:)" tests-mysql.out | head -60 | while IFS= read -r line; do
+              echo "::error::${line}"
+            done
+          fi
+
+      - name: Upload MySQL test output
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mysql-test-output
+          path: tests-mysql.out
+          if-no-files-found: ignore
+          retention-days: 5
+
       - name: Upload server log on failure
         if: failure()
         run: sudo tail -n 100 /var/log/mysql/error.log || true
