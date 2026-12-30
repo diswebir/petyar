@@ -51,7 +51,7 @@ class SettingsController extends Controller
                 $settings->validate($key, $cast);
             } catch (ValidationException $e) {
                 foreach ($e->errors() as $ek => $msgs) {
-                    $errors['settings.' . ltrim($ek, 'settings.')] = $msgs;
+                    $errors['settings.' . (str_starts_with($ek, 'settings.') ? substr($ek, 9) : $ek)] = $msgs;
                 }
                 continue;
             }
