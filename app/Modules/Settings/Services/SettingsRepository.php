@@ -133,20 +133,27 @@ class SettingsRepository
                 if (($entry['format'] ?? null) === 'timezone') $rules[] = 'timezone';
                 if (($entry['format'] ?? null) === 'latin_code') $rules[] = 'regex:/^[A-Za-z]{2,6}$/';
         }
-        $v = Validator::make([$key => $value], [$key => $rules], [
-            $key . '.regex' => 'مقدار واردشده معتبر نیست.',
-            $key . '.in' => 'مقدار انتخاب‌شده مجاز نیست.',
-            $key . '.min' => 'مقدار کمتر از حداقل مجاز است.',
-            $key . '.max' => 'مقدار بیشتر از حداکثر مجاز است.',
-            $key . '.numeric' => 'مقدار باید عدد باشد.',
-            $key . '.boolean' => 'مقدار باید صحیح/غلط باشد.',
-            $key . '.array' => 'مقدار باید آرایه باشد.',
-            $key . '.email' => 'ایمیل معتبر نیست.',
-            $key . '.date_format' => 'ساعت باید به قالب ۲۴ ساعته (HH:MM) باشد.',
-            $key . '.timezone' => 'منطقه زمانی معتبر نیست.',
+        // NOTE: dotted setting keys (white_label.primary_color) cannot be used as
+        // validator attribute names — Laravel reads dots as nesting. Use a flat
+        // placeholder attribute and remap the error key back afterwards.
+        $v = Validator::make(['__value' => $value], ['__value' => $rules], [
+            '__value.regex' => 'مقدار واردشده معتبر نیست.',
+            '__value.in' => 'مقدار انتخاب‌شده مجاز نیست.',
+            '__value.min' => 'مقدار کمتر از حداقل مجاز است.',
+            '__value.max' => 'مقدار بیشتر از حداکثر مجاز است.',
+            '__value.numeric' => 'مقدار باید عدد باشد.',
+            '__value.boolean' => 'مقدار باید صحیح/غلط باشد.',
+            '__value.array' => 'مقدار باید آرایه باشد.',
+            '__value.email' => 'ایمیل معتبر نیست.',
+            '__value.date_format' => 'ساعت باید به قالب ۲۴ ساعته (HH:MM) باشد.',
+            '__value.timezone' => 'منطقه زمانی معتبر نیست.',
         ]);
         if ($v->fails()) {
-            throw ValidationException::withMessages($v->errors()->toArray());
+            $mapped = [];
+            foreach ($v->errors()->toArray() as $attr => $msgs) {
+                $mapped[$attr === '__value' ? $key : $attr] = $msgs;
+            }
+            throw ValidationException::withMessages($mapped);
         }
         if (($entry['csv_list'] ?? false)) {
             foreach ((array) $value as $rule) {
