@@ -1,0 +1,54 @@
+name: Release (cPanel package)
+
+# Triggered by a version tag (v*) or manually.
+# Builds dist/Veterinary-Management-v{VERSION}-cPanel.zip and attaches it
+# to the GitHub Release automatically.
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  test:
+    name: Lint + honest test suite
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: pdo_sqlite, zip, mbstring, fileinfo, gd, openssl
+          coverage: none
+      - name: Lint all PHP files
+        run: php scripts/lint.php
+      - name: Run e2e test suite (tests/run.php)
+        run: php tests/run.php
+
+  release:
+    name: Build cPanel zip
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build cPanel package
+        run: bash scripts/build-cpanel-zip.sh
+      - name: Upload workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: cpanel-package
+          path: |
+            dist/*.zip
+            dist/*.sha256
+      - name: Attach to GitHub Release
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          files: |
+            dist/*.zip
+            dist/*.sha256

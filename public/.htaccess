@@ -1,0 +1,17 @@
+# Petyar — public document root (cPanel public_html)
+Options -Indexes
+DirectoryIndex index.php
+
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  RewriteBase /
+  # Real files (assets, fonts, branding) are served directly
+  RewriteCond %{REQUEST_FILENAME} -f
+  RewriteRule ^ - [L]
+  # Everything else goes to the front controller
+  RewriteRule ^(.*)$ index.php [QSA,L]
+</IfModule>
+
+<FilesMatch "(^\.ht|\.env|\.sql|\.log|\.bak|\.zip)$">
+  Require all denied
+</FilesMatch>
